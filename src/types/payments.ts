@@ -1,0 +1,87 @@
+export type PaymentMode = "PAYOUT" | "CHARGE" | "REFUND";
+export type Currency = "TZS" | "USD" | "NGN";
+export type PaymentStatus =
+  | "PENDING"
+  | "COMPLETED"
+  | "FAILED"
+  | "REVERSED"
+  | "CANCELLED";
+
+export interface PaymentMethodDetails {
+  type: "MOBILE_MONEY" | "BANK" | "CARD" | "USSD";
+  provider?: string;
+  accountNumber?: string;
+  phoneNumber?: string;
+  bankCode?: string;
+}
+
+export interface PaymentCustomer {
+  phoneNumber?: string;
+  firstname?: string;
+  lastname?: string;
+  email?: string;
+}
+
+export interface InitiatePaymentParams {
+  mode: PaymentMode;
+  amount: number;
+  reference?: string;
+  currency?: Currency;
+  paymentMethodDetails: PaymentMethodDetails;
+  customer?: PaymentCustomer;
+}
+
+export interface CollectionParams {
+  reference?: string;
+  description: string;
+  amount: number;
+  phoneNumber: string;
+}
+
+export interface DisbursementParams {
+  reference?: string;
+  description: string;
+  amount: number;
+  phoneNumber: string;
+}
+
+export interface PayNowParams {
+  amount: number;
+  reference: string;
+  env: "PROD" | "TEST";
+}
+
+export interface ApprovePaymentParams {
+  reference: string;
+  approved: boolean;
+}
+
+export interface CreatePaymentLinkParams {
+  amount: number;
+  phoneNumber: string;
+}
+
+export interface PaymentReportParams {
+  from: string;
+  to: string;
+}
+
+export interface PaymentResponse {
+  customer: PaymentCustomer;
+  merchantAccountId: string;
+  mode: string;
+  reference: string;
+  amount: number;
+  currency: string;
+  link?: string;
+  status: PaymentStatus;
+}
+
+export interface PaymentSearchParams {
+  query?: string;
+  status?: PaymentStatus;
+  from?: string;
+  to?: string;
+  page?: number;
+  limit?: number;
+}
