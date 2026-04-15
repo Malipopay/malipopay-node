@@ -60,7 +60,7 @@ export class Payments {
   }
 
   async createLink(params: CreatePaymentLinkParams): Promise<ApiResponse<PaymentResponse>> {
-    return this.http.post("/api/v1/pay", params);
+    return this.http.post("/api/v1/payment/link", params);
   }
 
   async createLinkV2(params: CreatePaymentLinkParams): Promise<ApiResponse<PaymentResponse>> {

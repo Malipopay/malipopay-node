@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
-  MaliPoPayError,
+  MalipopayError,
   AuthenticationError,
   PermissionError,
   NotFoundError,
@@ -11,13 +11,13 @@ import {
 } from "../../src/errors";
 
 describe("Errors", () => {
-  it("MaliPoPayError has correct properties", () => {
-    const err = new MaliPoPayError("test", 500, 1001, "detail");
+  it("MalipopayError has correct properties", () => {
+    const err = new MalipopayError("test", 500, 1001, "detail");
     expect(err.message).toBe("test");
     expect(err.statusCode).toBe(500);
     expect(err.code).toBe(1001);
     expect(err.details).toBe("detail");
-    expect(err.name).toBe("MaliPoPayError");
+    expect(err.name).toBe("MalipopayError");
     expect(err instanceof Error).toBe(true);
   });
 
@@ -25,7 +25,7 @@ describe("Errors", () => {
     const err = new AuthenticationError();
     expect(err.statusCode).toBe(401);
     expect(err.name).toBe("AuthenticationError");
-    expect(err instanceof MaliPoPayError).toBe(true);
+    expect(err instanceof MalipopayError).toBe(true);
   });
 
   it("PermissionError defaults to 403", () => {

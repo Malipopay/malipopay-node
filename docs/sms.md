@@ -1,13 +1,13 @@
 # SMS
 
-MaliPoPay includes SMS messaging alongside payments, so you can send transaction receipts, payment reminders, OTP codes, and promotional messages through a single integration.
+Malipopay includes SMS messaging alongside payments, so you can send transaction receipts, payment reminders, OTP codes, and promotional messages through a single integration.
 
 ## Sending a Single SMS
 
 ```typescript
-import { MaliPoPay } from "malipopay";
+import { Malipopay } from "malipopay";
 
-const client = new MaliPoPay(process.env.MALIPOPAY_API_KEY!);
+const client = new Malipopay(process.env.MALIPOPAY_API_KEY!);
 
 const result = await client.sms.send({
   sender: "MYSHOP",                    // Your registered Sender ID
@@ -112,7 +112,7 @@ const results = await client.sms.search({ query: "invoice" });
 A Sender ID is the name that appears as the "from" field on the recipient's phone. In Tanzania, Sender IDs are subject to the following rules:
 
 - **Maximum 11 characters** -- alphanumeric only, no spaces or special characters.
-- **Must be registered** -- contact MaliPoPay support to register your Sender ID before use. Unregistered IDs may be replaced with a default number.
+- **Must be registered** -- contact Malipopay support to register your Sender ID before use. Unregistered IDs may be replaced with a default number.
 - **One ID per business** is typical, but you can register multiple (e.g., `MYSHOP` for transactional, `MYSHOPPROMO` for marketing).
 - **Avoid generic names** like `INFO`, `ALERT`, or `SMS` -- these are often blocked by carriers.
 

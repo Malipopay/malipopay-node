@@ -1,5 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { MaliPoPayError } from "../errors";
+import { MalipopayError } from "../errors";
 
 export interface WebhookEvent {
   type: string;
@@ -30,8 +30,8 @@ export class Webhooks {
   verify(payload: string | Buffer, signature: string, secret?: string): boolean {
     const key = secret || this.secret;
     if (!key) {
-      throw new MaliPoPayError(
-        "Webhook secret is required. Pass it to the MaliPoPay constructor or to this method."
+      throw new MalipopayError(
+        "Webhook secret is required. Pass it to the Malipopay constructor or to this method."
       );
     }
 
@@ -59,7 +59,7 @@ export class Webhooks {
     secret?: string
   ): WebhookEvent {
     if (!this.verify(payload, signature, secret)) {
-      throw new MaliPoPayError("Webhook signature verification failed");
+      throw new MalipopayError("Webhook signature verification failed");
     }
 
     const body =
@@ -68,7 +68,7 @@ export class Webhooks {
     try {
       return JSON.parse(body) as WebhookEvent;
     } catch {
-      throw new MaliPoPayError("Invalid webhook payload: not valid JSON");
+      throw new MalipopayError("Invalid webhook payload: not valid JSON");
     }
   }
 

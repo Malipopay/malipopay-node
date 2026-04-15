@@ -1,6 +1,6 @@
-# MaliPoPay Node.js SDK
+# Malipopay Node.js SDK
 
-Official Node.js SDK for the [MaliPoPay](https://malipopay.co.tz) payment platform. Accept payments via Mobile Money (M-Pesa, Airtel Money, Mixx/YAS, Halopesa, T-Pesa), Bank Transfer (CRDB, NMB), USSD, and Card (Visa, Mastercard) in Tanzania.
+Official Node.js SDK for the [Malipopay](https://malipopay.co.tz) payment platform. Accept payments via Mobile Money (M-Pesa, Airtel Money, Mixx/YAS, Halopesa, T-Pesa), Bank Transfer (CRDB, NMB), USSD, and Card (Visa, Mastercard) in Tanzania.
 
 ## Installation
 
@@ -11,9 +11,9 @@ npm install malipopay
 ## Quick Start
 
 ```typescript
-import { MaliPoPay } from "malipopay";
+import { Malipopay } from "malipopay";
 
-const client = new MaliPoPay("your-api-key");
+const client = new Malipopay("your-api-key");
 
 // Collect payment via mobile money
 const payment = await client.payments.collect({
@@ -28,7 +28,7 @@ console.log(payment.reference); // "PAY-abc123"
 ## Configuration
 
 ```typescript
-const client = new MaliPoPay("your-api-key", {
+const client = new Malipopay("your-api-key", {
   environment: "uat",        // "production" (default) or "uat"
   timeout: 30000,            // Request timeout in ms (default: 30000)
   retries: 2,                // Auto-retry on 5xx/429 (default: 2)
@@ -167,9 +167,9 @@ const countries = await client.references.countries();
 ## Webhook Handling
 
 ```typescript
-import { MaliPoPay } from "malipopay";
+import { Malipopay } from "malipopay";
 
-const client = new MaliPoPay("your-api-key", {
+const client = new Malipopay("your-api-key", {
   webhookSecret: "whsec_your_secret",
 });
 
@@ -212,7 +212,7 @@ app.post(
 ## Error Handling
 
 ```typescript
-import { MaliPoPay, AuthenticationError, ValidationError } from "malipopay";
+import { Malipopay, AuthenticationError, ValidationError } from "malipopay";
 
 try {
   await client.payments.collect({ ... });
@@ -230,7 +230,7 @@ Error types: `AuthenticationError` (401), `PermissionError` (403), `NotFoundErro
 ## Requirements
 
 - Node.js 18+
-- MaliPoPay API key ([get one here](https://app.malipopay.co.tz))
+- Malipopay API key ([get one here](https://app.malipopay.co.tz))
 
 ## License
 
@@ -247,7 +247,7 @@ MIT
 | [Python](https://github.com/Malipopay/malipopay-python) | `pip install malipopay` |
 | [PHP](https://github.com/Malipopay/malipopay-php) | `composer require malipopay/malipopay-php` |
 | [Java](https://github.com/Malipopay/malipopay-java) | Maven / Gradle |
-| [.NET](https://github.com/Malipopay/malipopay-dotnet) | `dotnet add package MaliPoPay` |
+| [.NET](https://github.com/Malipopay/malipopay-dotnet) | `dotnet add package Malipopay` |
 | [Ruby](https://github.com/Malipopay/malipopay-ruby) | `gem install malipopay` |
 
 [API Reference](https://developers.malipopay.co.tz) | [OpenAPI Spec](https://github.com/Malipopay/malipopay-openapi) | [Test Scenarios](https://github.com/Malipopay/malipopay-sdk-tests)

@@ -1,7 +1,7 @@
 {
   "name": "malipopay",
-  "version": "1.0.0",
-  "description": "Official MaliPoPay Node.js SDK - Accept payments via Mobile Money, Bank Transfer, USSD, and Card in Tanzania",
+  "version": "1.1.0",
+  "description": "Official Malipopay Node.js SDK - Accept payments via Mobile Money, Bank Transfer, USSD, and Card in Tanzania",
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",

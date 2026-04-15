@@ -1,4 +1,4 @@
-export interface MaliPoPayConfig {
+export interface MalipopayConfig {
   apiKey: string;
   environment?: "production" | "uat";
   baseUrl?: string;

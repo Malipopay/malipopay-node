@@ -2,12 +2,12 @@
 
 When you initiate a mobile money collection, the payment does not complete immediately. The customer has to confirm the transaction on their handset, which can take seconds or minutes. Webhooks solve this by pushing real-time notifications to your server as soon as a payment completes, fails, or changes state.
 
-Without webhooks you would need to poll `payments.verify()` in a loop -- which is wasteful, slow, and unreliable. With webhooks, MaliPoPay calls your server the moment something happens.
+Without webhooks you would need to poll `payments.verify()` in a loop -- which is wasteful, slow, and unreliable. With webhooks, Malipopay calls your server the moment something happens.
 
 ## How It Works
 
-1. You register a webhook URL in your MaliPoPay dashboard.
-2. When an event occurs (payment completed, invoice paid, etc.), MaliPoPay sends an HTTP POST to your URL with a JSON payload.
+1. You register a webhook URL in your Malipopay dashboard.
+2. When an event occurs (payment completed, invoice paid, etc.), Malipopay sends an HTTP POST to your URL with a JSON payload.
 3. Your server verifies the signature, processes the event, and responds with a `200` status.
 
 ## Setting Up Your Webhook URL
@@ -36,7 +36,7 @@ The SDK provides a ready-made Express middleware that handles signature verifica
 
 ```typescript
 import express from "express";
-import { MaliPoPay, webhookMiddleware } from "malipopay";
+import { Malipopay, webhookMiddleware } from "malipopay";
 
 const app = express();
 
@@ -85,9 +85,9 @@ If you are not using Express, you can verify webhooks manually with the `Webhook
 
 ```typescript
 import { createServer } from "node:http";
-import { MaliPoPay } from "malipopay";
+import { Malipopay } from "malipopay";
 
-const client = new MaliPoPay(process.env.MALIPOPAY_API_KEY!, {
+const client = new Malipopay(process.env.MALIPOPAY_API_KEY!, {
   webhookSecret: process.env.MALIPOPAY_WEBHOOK_SECRET!,
 });
 
@@ -134,7 +134,7 @@ server.listen(3000);
 
 ## Event Types
 
-MaliPoPay sends the following event types:
+Malipopay sends the following event types:
 
 | Event Type                 | Trigger                                       |
 | -------------------------- | --------------------------------------------- |
@@ -229,7 +229,7 @@ app.post(
 
 ### Respond 200 Immediately
 
-MaliPoPay expects a `200` response within 15 seconds. If your endpoint does not respond in time, the delivery is considered failed and will be retried. Do your heavy processing (database writes, emails, downstream API calls) **after** sending the response.
+Malipopay expects a `200` response within 15 seconds. If your endpoint does not respond in time, the delivery is considered failed and will be retried. Do your heavy processing (database writes, emails, downstream API calls) **after** sending the response.
 
 ```typescript
 // Good: respond first, process later
@@ -237,13 +237,13 @@ res.json({ received: true });
 processEvent(event).catch(console.error);
 
 // Bad: process first, then respond
-await processEvent(event);  // If this takes >15s, MaliPoPay retries
+await processEvent(event);  // If this takes >15s, Malipopay retries
 res.json({ received: true });
 ```
 
 ### Idempotency
 
-MaliPoPay may deliver the same event more than once (due to retries, network issues, etc.). Use the `reference` field as an idempotency key to avoid processing the same payment twice.
+Malipopay may deliver the same event more than once (due to retries, network issues, etc.). Use the `reference` field as an idempotency key to avoid processing the same payment twice.
 
 ```typescript
 async function handlePaymentSuccess(reference: string, data: Record<string, unknown>) {
@@ -289,10 +289,10 @@ During development, use the **UAT environment** which mirrors production behavio
    ```bash
    ngrok http 3000
    ```
-3. Copy the ngrok URL (e.g., `https://a1b2c3.ngrok.io/webhooks/malipopay`) into your MaliPoPay dashboard webhook settings.
+3. Copy the ngrok URL (e.g., `https://a1b2c3.ngrok.io/webhooks/malipopay`) into your Malipopay dashboard webhook settings.
 4. Initiate a test collection in UAT:
    ```typescript
-   const client = new MaliPoPay(process.env.MALIPOPAY_API_KEY!, {
+   const client = new Malipopay(process.env.MALIPOPAY_API_KEY!, {
      environment: "uat",
      webhookSecret: process.env.MALIPOPAY_WEBHOOK_SECRET!,
    });

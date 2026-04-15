@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { createHmac } from "node:crypto";
 import { Webhooks } from "../../src/webhooks/index";
-import { MaliPoPayError } from "../../src/errors";
+import { MalipopayError } from "../../src/errors";
 
 const SECRET = "whsec_test_secret_123";
 

@@ -1,5 +1,5 @@
 import { Webhooks } from "./index";
-import { MaliPoPayError } from "../errors";
+import { MalipopayError } from "../errors";
 import type { IncomingMessage, ServerResponse } from "node:http";
 
 export interface WebhookMiddlewareOptions {
@@ -9,7 +9,7 @@ export interface WebhookMiddlewareOptions {
 
 type NextFunction = (err?: unknown) => void;
 
-interface MaliPoPayRequest extends IncomingMessage {
+interface MalipopayRequest extends IncomingMessage {
   body?: unknown;
   malipopayEvent?: ReturnType<Webhooks["constructEvent"]>;
 }
@@ -28,7 +28,7 @@ export function webhookMiddleware(options: WebhookMiddlewareOptions) {
   const header = options.signatureHeader || "x-malipopay-signature";
 
   return async (
-    req: MaliPoPayRequest,
+    req: MalipopayRequest,
     res: ServerResponse,
     next: NextFunction
   ) => {
@@ -45,7 +45,7 @@ export function webhookMiddleware(options: WebhookMiddlewareOptions) {
       req.malipopayEvent = event;
       next();
     } catch (err) {
-      if (err instanceof MaliPoPayError) {
+      if (err instanceof MalipopayError) {
         res.writeHead(400, { "Content-Type": "application/json" });
         res.end(JSON.stringify({ error: err.message }));
         return;

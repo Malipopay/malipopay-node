@@ -1,4 +1,4 @@
-export class MaliPoPayError extends Error {
+export class MalipopayError extends Error {
   public readonly statusCode?: number;
   public readonly code?: number;
   public readonly details?: string;
@@ -10,35 +10,35 @@ export class MaliPoPayError extends Error {
     details?: string
   ) {
     super(message);
-    this.name = "MaliPoPayError";
+    this.name = "MalipopayError";
     this.statusCode = statusCode;
     this.code = code;
     this.details = details;
   }
 }
 
-export class AuthenticationError extends MaliPoPayError {
+export class AuthenticationError extends MalipopayError {
   constructor(message = "Invalid API key") {
     super(message, 401);
     this.name = "AuthenticationError";
   }
 }
 
-export class PermissionError extends MaliPoPayError {
+export class PermissionError extends MalipopayError {
   constructor(message = "Insufficient permissions") {
     super(message, 403);
     this.name = "PermissionError";
   }
 }
 
-export class NotFoundError extends MaliPoPayError {
+export class NotFoundError extends MalipopayError {
   constructor(message = "Resource not found") {
     super(message, 404);
     this.name = "NotFoundError";
   }
 }
 
-export class ValidationError extends MaliPoPayError {
+export class ValidationError extends MalipopayError {
   public readonly fields?: Record<string, string>;
 
   constructor(message: string, fields?: Record<string, string>) {
@@ -48,7 +48,7 @@ export class ValidationError extends MaliPoPayError {
   }
 }
 
-export class RateLimitError extends MaliPoPayError {
+export class RateLimitError extends MalipopayError {
   public readonly retryAfter?: number;
 
   constructor(message = "Rate limit exceeded", retryAfter?: number) {
@@ -58,14 +58,14 @@ export class RateLimitError extends MaliPoPayError {
   }
 }
 
-export class ApiError extends MaliPoPayError {
+export class ApiError extends MalipopayError {
   constructor(message: string, statusCode: number, code?: number) {
     super(message, statusCode, code);
     this.name = "ApiError";
   }
 }
 
-export class ConnectionError extends MaliPoPayError {
+export class ConnectionError extends MalipopayError {
   constructor(message = "Connection failed") {
     super(message);
     this.name = "ConnectionError";

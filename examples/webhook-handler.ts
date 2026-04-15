@@ -1,7 +1,7 @@
 import http from "node:http";
-import { MaliPoPay } from "malipopay";
+import { Malipopay } from "malipopay";
 
-const client = new MaliPoPay("your-api-key", {
+const client = new Malipopay("your-api-key", {
   webhookSecret: "whsec_your_webhook_secret",
 });
 

@@ -1,14 +1,14 @@
 # Error Handling
 
-The MaliPoPay SDK uses a typed error hierarchy so you can catch specific problems and respond appropriately -- whether that means retrying the request, showing a message to the user, or alerting your team.
+The Malipopay SDK uses a typed error hierarchy so you can catch specific problems and respond appropriately -- whether that means retrying the request, showing a message to the user, or alerting your team.
 
 ## Error Class Hierarchy
 
-All SDK errors extend `MaliPoPayError`, which extends the built-in `Error`:
+All SDK errors extend `MalipopayError`, which extends the built-in `Error`:
 
 ```
 Error
-  └── MaliPoPayError            (base class for all SDK errors)
+  └── MalipopayError            (base class for all SDK errors)
         ├── AuthenticationError  (401 -- invalid or missing API key)
         ├── PermissionError      (403 -- key lacks required permissions)
         ├── NotFoundError        (404 -- resource does not exist)
@@ -24,7 +24,7 @@ Every error has these properties:
 | ------------ | ------------------- | ------------------------------------------ |
 | `message`    | `string`            | Human-readable error description           |
 | `statusCode` | `number | undefined`| HTTP status code (if applicable)           |
-| `code`       | `number | undefined`| MaliPoPay-specific error code              |
+| `code`       | `number | undefined`| Malipopay-specific error code              |
 | `details`    | `string | undefined`| Additional context from the API            |
 
 ## Catching Specific Errors
@@ -33,8 +33,8 @@ Import the error classes you need and use `instanceof` checks:
 
 ```typescript
 import {
-  MaliPoPay,
-  MaliPoPayError,
+  Malipopay,
+  MalipopayError,
   AuthenticationError,
   PermissionError,
   NotFoundError,
@@ -44,7 +44,7 @@ import {
   ConnectionError,
 } from "malipopay";
 
-const client = new MaliPoPay(process.env.MALIPOPAY_API_KEY!);
+const client = new Malipopay(process.env.MALIPOPAY_API_KEY!);
 
 try {
   const payment = await client.payments.collect({
@@ -86,14 +86,14 @@ try {
 
   } else if (error instanceof ConnectionError) {
     // Network failure, DNS error, or timeout
-    console.error("Cannot reach MaliPoPay API:", error.message);
+    console.error("Cannot reach Malipopay API:", error.message);
 
-  } else if (error instanceof MaliPoPayError) {
+  } else if (error instanceof MalipopayError) {
     // Catch-all for any other SDK error
-    console.error("MaliPoPay error:", error.message);
+    console.error("Malipopay error:", error.message);
 
   } else {
-    // Not a MaliPoPay error at all
+    // Not a Malipopay error at all
     throw error;
   }
 }
@@ -109,7 +109,7 @@ The SDK automatically retries on `429` and `5xx` errors (up to the configured `r
 
 ```typescript
 async function collectWithRetry(
-  client: MaliPoPay,
+  client: Malipopay,
   params: { description: string; amount: number; phoneNumber: string },
   maxAttempts = 3
 ) {
@@ -135,7 +135,7 @@ For `ApiError` (5xx), use exponential backoff:
 
 ```typescript
 async function collectWithBackoff(
-  client: MaliPoPay,
+  client: Malipopay,
   params: { description: string; amount: number; phoneNumber: string },
   maxAttempts = 3
 ) {
@@ -167,7 +167,7 @@ async function collectWithBackoff(
 When logging SDK errors, include the status code and any additional details for debugging:
 
 ```typescript
-function logMaliPoPayError(error: MaliPoPayError) {
+function logMalipopayError(error: MalipopayError) {
   const entry = {
     errorType: error.constructor.name,
     message: error.message,
@@ -197,25 +197,25 @@ function logMaliPoPayError(error: MaliPoPayError) {
 | `ValidationError: amount must be greater than 0` | Amount is zero, negative, or not a number | Pass a positive integer in TZS (e.g., `15000` for TZS 15,000). |
 | `NotFoundError: Resource not found` | Wrong payment reference or customer ID | Verify the reference exists. Check for typos. |
 | `RateLimitError: Rate limit exceeded` | Too many API calls in a short window | Wait for `retryAfter` seconds. Consider batching requests. |
-| `ApiError: Internal server error` | Transient MaliPoPay server issue | Retry with backoff. If persistent, contact support. |
-| `ConnectionError: Request timed out` | Slow network or MaliPoPay API is unreachable | Check your network. Increase `timeout` in the constructor. Retry. |
+| `ApiError: Internal server error` | Transient Malipopay server issue | Retry with backoff. If persistent, contact support. |
+| `ConnectionError: Request timed out` | Slow network or Malipopay API is unreachable | Check your network. Increase `timeout` in the constructor. Retry. |
 
 ## Error Handling in Express Routes
 
-A practical pattern for Express APIs that use MaliPoPay:
+A practical pattern for Express APIs that use Malipopay:
 
 ```typescript
 import express from "express";
 import {
-  MaliPoPay,
+  Malipopay,
   ValidationError,
   NotFoundError,
   RateLimitError,
-  MaliPoPayError,
+  MalipopayError,
 } from "malipopay";
 
 const app = express();
-const client = new MaliPoPay(process.env.MALIPOPAY_API_KEY!);
+const client = new Malipopay(process.env.MALIPOPAY_API_KEY!);
 
 app.post("/checkout", express.json(), async (req, res) => {
   try {
@@ -234,8 +234,8 @@ app.post("/checkout", express.json(), async (req, res) => {
         error: "Too many requests. Please try again shortly.",
         retryAfter: error.retryAfter,
       });
-    } else if (error instanceof MaliPoPayError) {
-      console.error("MaliPoPay error:", error);
+    } else if (error instanceof MalipopayError) {
+      console.error("Malipopay error:", error);
       res.status(502).json({ error: "Payment service error. Please try again." });
     } else {
       throw error; // Let Express error handler deal with it

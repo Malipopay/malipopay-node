@@ -1,21 +1,21 @@
 # Configuration
 
-The `MaliPoPay` constructor accepts an API key and an optional configuration object. This guide covers every option and when to use it.
+The `Malipopay` constructor accepts an API key and an optional configuration object. This guide covers every option and when to use it.
 
 ## Constructor Signature
 
 ```typescript
-import { MaliPoPay } from "malipopay";
+import { Malipopay } from "malipopay";
 
-const client = new MaliPoPay(apiKey, options?);
+const client = new Malipopay(apiKey, options?);
 ```
 
 ## All Options
 
 | Option          | Type                         | Default        | Description                                     |
 | --------------- | ---------------------------- | -------------- | ----------------------------------------------- |
-| `apiKey`        | `string`                     | *(required)*   | Your MaliPoPay API key (passed as 1st argument) |
-| `environment`   | `"production"` \| `"uat"`    | `"production"` | Which MaliPoPay environment to connect to       |
+| `apiKey`        | `string`                     | *(required)*   | Your Malipopay API key (passed as 1st argument) |
+| `environment`   | `"production"` \| `"uat"`    | `"production"` | Which Malipopay environment to connect to       |
 | `baseUrl`       | `string`                     | *(auto)*       | Custom base URL (overrides environment)         |
 | `timeout`       | `number`                     | `30000`        | Request timeout in milliseconds                 |
 | `retries`       | `number`                     | `2`            | Number of automatic retries on 429/5xx errors   |
@@ -23,23 +23,23 @@ const client = new MaliPoPay(apiKey, options?);
 
 ## apiKey (Required)
 
-Your API key authenticates every request to the MaliPoPay API. The key is sent in the `apiToken` header.
+Your API key authenticates every request to the Malipopay API. The key is sent in the `apiToken` header.
 
 ```typescript
-const client = new MaliPoPay("mpk_live_xxxxxxxxxxxxxxxxxxxx");
+const client = new Malipopay("mpk_live_xxxxxxxxxxxxxxxxxxxx");
 ```
 
 **Best practice:** Never hardcode keys. Use environment variables:
 
 ```typescript
-const client = new MaliPoPay(process.env.MALIPOPAY_API_KEY!);
+const client = new Malipopay(process.env.MALIPOPAY_API_KEY!);
 ```
 
 Generate keys at [app.malipopay.co.tz](https://app.malipopay.co.tz) under **Settings > API Keys**. Use separate keys for production and UAT.
 
 ## environment
 
-Controls which MaliPoPay server the SDK connects to:
+Controls which Malipopay server the SDK connects to:
 
 | Value          | Base URL                              | Purpose                        |
 | -------------- | ------------------------------------- | ------------------------------ |
@@ -48,12 +48,12 @@ Controls which MaliPoPay server the SDK connects to:
 
 ```typescript
 // Development / testing
-const client = new MaliPoPay(process.env.MALIPOPAY_API_KEY!, {
+const client = new Malipopay(process.env.MALIPOPAY_API_KEY!, {
   environment: "uat",
 });
 
 // Production (default -- can be omitted)
-const client = new MaliPoPay(process.env.MALIPOPAY_API_KEY!, {
+const client = new Malipopay(process.env.MALIPOPAY_API_KEY!, {
   environment: "production",
 });
 ```
@@ -61,17 +61,17 @@ const client = new MaliPoPay(process.env.MALIPOPAY_API_KEY!, {
 A common pattern is to switch based on `NODE_ENV`:
 
 ```typescript
-const client = new MaliPoPay(process.env.MALIPOPAY_API_KEY!, {
+const client = new Malipopay(process.env.MALIPOPAY_API_KEY!, {
   environment: process.env.NODE_ENV === "production" ? "production" : "uat",
 });
 ```
 
 ## baseUrl
 
-Override the base URL entirely. This takes precedence over `environment`. Useful if MaliPoPay provides you with a custom endpoint or you are routing through a proxy.
+Override the base URL entirely. This takes precedence over `environment`. Useful if Malipopay provides you with a custom endpoint or you are routing through a proxy.
 
 ```typescript
-const client = new MaliPoPay(process.env.MALIPOPAY_API_KEY!, {
+const client = new Malipopay(process.env.MALIPOPAY_API_KEY!, {
   baseUrl: "https://custom-proxy.yourcompany.co.tz",
 });
 ```
@@ -84,7 +84,7 @@ Maximum time in milliseconds to wait for a response from the API. If a request t
 
 ```typescript
 // Increase timeout for slow networks
-const client = new MaliPoPay(process.env.MALIPOPAY_API_KEY!, {
+const client = new Malipopay(process.env.MALIPOPAY_API_KEY!, {
   timeout: 60000, // 60 seconds
 });
 ```
@@ -97,12 +97,12 @@ Number of automatic retries when a request fails with a `429` (rate limit) or `5
 
 ```typescript
 // Disable automatic retries
-const client = new MaliPoPay(process.env.MALIPOPAY_API_KEY!, {
+const client = new Malipopay(process.env.MALIPOPAY_API_KEY!, {
   retries: 0,
 });
 
 // More retries for critical payment flows
-const client = new MaliPoPay(process.env.MALIPOPAY_API_KEY!, {
+const client = new Malipopay(process.env.MALIPOPAY_API_KEY!, {
   retries: 4,
 });
 ```
@@ -114,7 +114,7 @@ Retries only apply to `429` and `5xx` errors. Client errors (`401`, `403`, `404`
 The secret used to verify incoming webhook signatures. Without this, `client.webhooks.verify()` and `client.webhooks.constructEvent()` will throw an error unless you pass the secret directly to those methods.
 
 ```typescript
-const client = new MaliPoPay(process.env.MALIPOPAY_API_KEY!, {
+const client = new Malipopay(process.env.MALIPOPAY_API_KEY!, {
   webhookSecret: process.env.MALIPOPAY_WEBHOOK_SECRET!,
 });
 
@@ -140,7 +140,7 @@ MALIPOPAY_WEBHOOK_SECRET=whsec_uat_xxxxxxxxxxxxxxxxxxxx
 ```
 
 ```typescript
-const client = new MaliPoPay(process.env.MALIPOPAY_API_KEY!, {
+const client = new Malipopay(process.env.MALIPOPAY_API_KEY!, {
   environment: "uat",
   webhookSecret: process.env.MALIPOPAY_WEBHOOK_SECRET,
 });
@@ -173,7 +173,7 @@ All request and response types are exported from the package:
 
 ```typescript
 import type {
-  MaliPoPayConfig,
+  MalipopayConfig,
   ApiResponse,
   PaginatedResponse,
   CollectionParams,
@@ -191,7 +191,7 @@ Error classes are exported for `instanceof` checks:
 
 ```typescript
 import {
-  MaliPoPayError,
+  MalipopayError,
   AuthenticationError,
   ValidationError,
   RateLimitError,
@@ -205,7 +205,7 @@ The SDK supports both module systems.
 ### ESM (Recommended)
 
 ```typescript
-import { MaliPoPay } from "malipopay";
+import { Malipopay } from "malipopay";
 ```
 
 Works with `"type": "module"` in your `package.json` or `.mts` files.
@@ -213,7 +213,7 @@ Works with `"type": "module"` in your `package.json` or `.mts` files.
 ### CommonJS
 
 ```javascript
-const { MaliPoPay } = require("malipopay");
+const { Malipopay } = require("malipopay");
 ```
 
 Works with `"type": "commonjs"` (the Node.js default) or `.cjs` files.
@@ -227,9 +227,9 @@ If your project mixes ESM and CJS (e.g., main app is ESM but tests are CJS), bot
 A production-ready setup with all options:
 
 ```typescript
-import { MaliPoPay } from "malipopay";
+import { Malipopay } from "malipopay";
 
-const client = new MaliPoPay(process.env.MALIPOPAY_API_KEY!, {
+const client = new Malipopay(process.env.MALIPOPAY_API_KEY!, {
   environment: process.env.NODE_ENV === "production" ? "production" : "uat",
   timeout: 45000,
   retries: 3,

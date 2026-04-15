@@ -1,10 +1,10 @@
-export { MaliPoPay } from "./client";
+export { Malipopay } from "./client";
 export { Webhooks } from "./webhooks/index";
 export { webhookMiddleware } from "./webhooks/middleware";
 
 // Errors
 export {
-  MaliPoPayError,
+  MalipopayError,
   AuthenticationError,
   PermissionError,
   NotFoundError,
@@ -16,7 +16,7 @@ export {
 
 // Types
 export type {
-  MaliPoPayConfig,
+  MalipopayConfig,
   ApiResponse,
   ApiErrorResponse,
   PaginatedResponse,
@@ -78,3 +78,9 @@ export type {
 export type { WebhookEvent, WebhookEventType } from "./webhooks/index";
 export type { WebhookMiddlewareOptions } from "./webhooks/middleware";
 export type { BankItem, CurrencyItem, CountryItem } from "./resources/references";
+
+// Backward-compatible aliases (deprecated, remove in v2.0.0)
+/** @deprecated Use Malipopay instead */
+export { Malipopay as MaliPoPay } from "./client";
+/** @deprecated Use MalipopayError instead */
+export { MalipopayError as MaliPoPayError } from "./errors";

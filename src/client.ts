@@ -1,4 +1,4 @@
-import type { MaliPoPayConfig } from "./types/common";
+import type { MalipopayConfig } from "./types/common";
 import { HttpClient } from "./http";
 import { Payments } from "./resources/payments";
 import { Customers } from "./resources/customers";
@@ -18,7 +18,7 @@ const BASE_URLS = {
 const DEFAULT_TIMEOUT = 30_000;
 const DEFAULT_RETRIES = 2;
 
-export class MaliPoPay {
+export class Malipopay {
   public readonly payments: Payments;
   public readonly customers: Customers;
   public readonly invoices: Invoices;
@@ -31,10 +31,10 @@ export class MaliPoPay {
 
   private readonly http: HttpClient;
 
-  constructor(apiKey: string, options?: Omit<MaliPoPayConfig, "apiKey">) {
+  constructor(apiKey: string, options?: Omit<MalipopayConfig, "apiKey">) {
     if (!apiKey) {
       throw new Error(
-        "MaliPoPay API key is required. Get yours at https://app.malipopay.co.tz"
+        "Malipopay API key is required. Get yours at https://app.malipopay.co.tz"
       );
     }
 

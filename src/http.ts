@@ -1,6 +1,6 @@
 import type { ApiResponse } from "./types/common";
 import {
-  MaliPoPayError,
+  MalipopayError,
   AuthenticationError,
   PermissionError,
   NotFoundError,
@@ -111,7 +111,7 @@ export class HttpClient {
     } catch (err) {
       clearTimeout(timeoutId);
 
-      if (err instanceof MaliPoPayError) {
+      if (err instanceof MalipopayError) {
         throw err;
       }
 
@@ -133,7 +133,7 @@ export class HttpClient {
     }
   }
 
-  private async handleErrorResponse(response: Response): Promise<MaliPoPayError> {
+  private async handleErrorResponse(response: Response): Promise<MalipopayError> {
     let body: { message?: string; details?: string; code?: number } = {};
     try {
       body = await response.json() as typeof body;

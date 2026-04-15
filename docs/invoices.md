@@ -5,9 +5,9 @@ Invoices let you bill customers for goods and services, track payment status, an
 ## Creating an Invoice
 
 ```typescript
-import { MaliPoPay } from "malipopay";
+import { Malipopay } from "malipopay";
 
-const client = new MaliPoPay(process.env.MALIPOPAY_API_KEY!);
+const client = new Malipopay(process.env.MALIPOPAY_API_KEY!);
 
 const invoice = await client.invoices.create({
   customer: "64a1b2c3d4e5f6a7b8c9d0e1",  // Customer ID
@@ -47,7 +47,7 @@ Each item requires:
 | `unitPrice`   | `number` | Price per unit in the invoice currency          |
 | `amount`      | `number` | (Optional) Pre-calculated total for this item  |
 
-If you omit `amount`, MaliPoPay calculates it as `quantity * unitPrice`.
+If you omit `amount`, Malipopay calculates it as `quantity * unitPrice`.
 
 ### Tax Calculation
 
@@ -105,7 +105,7 @@ After approval, the invoice becomes active and counts toward your outstanding re
 
 ## Recording Payments Against Invoices
 
-When you receive payment (via MaliPoPay collection, bank transfer, cash, etc.), record it against the invoice:
+When you receive payment (via Malipopay collection, bank transfer, cash, etc.), record it against the invoice:
 
 ```typescript
 await client.invoices.recordPayment({
@@ -141,7 +141,7 @@ await client.invoices.recordPayment({
 
 ## Getting the Next Invoice Number
 
-MaliPoPay auto-generates sequential invoice numbers. Fetch the next available number before creating an invoice if you need it for display purposes:
+Malipopay auto-generates sequential invoice numbers. Fetch the next available number before creating an invoice if you need it for display purposes:
 
 ```typescript
 const nextNo = await client.invoices.nextInvoiceNo();
@@ -209,9 +209,9 @@ const dashboard = await client.invoices.dashboard();
 Here is a full example from customer creation to payment recording:
 
 ```typescript
-import { MaliPoPay } from "malipopay";
+import { Malipopay } from "malipopay";
 
-const client = new MaliPoPay(process.env.MALIPOPAY_API_KEY!);
+const client = new Malipopay(process.env.MALIPOPAY_API_KEY!);
 
 // 1. Create or find the customer
 const customer = await client.customers.create({

@@ -24,26 +24,26 @@ export class References {
   constructor(private readonly http: HttpClient) {}
 
   async banks(): Promise<ApiResponse<BankItem[]>> {
-    return this.http.get("/api/v1/banks");
+    return this.http.get("/api/v1/standard/banks");
   }
 
   async institutions(): Promise<ApiResponse<unknown>> {
-    return this.http.get("/api/v1/institutions");
+    return this.http.get("/api/v1/standard/institutions");
   }
 
   async currencies(): Promise<ApiResponse<CurrencyItem[]>> {
-    return this.http.get("/api/v1/currency");
+    return this.http.get("/api/v1/standard/currency");
   }
 
   async countries(): Promise<ApiResponse<CountryItem[]>> {
-    return this.http.get("/api/v1/countries");
+    return this.http.get("/api/v1/standard/countries");
   }
 
   async businessTypes(): Promise<ApiResponse<unknown>> {
-    return this.http.get("/api/v1/businessType");
+    return this.http.get("/api/v1/standard/businessType");
   }
 
   async organizationalTypes(): Promise<ApiResponse<unknown>> {
-    return this.http.get("/api/v1/organizationalType");
+    return this.http.get("/api/v1/standard/organizationalType");
   }
 }

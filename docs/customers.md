@@ -5,9 +5,9 @@ Customers represent the people or businesses you transact with. Creating a custo
 ## Creating a Customer
 
 ```typescript
-import { MaliPoPay } from "malipopay";
+import { Malipopay } from "malipopay";
 
-const client = new MaliPoPay(process.env.MALIPOPAY_API_KEY!);
+const client = new Malipopay(process.env.MALIPOPAY_API_KEY!);
 
 const customer = await client.customers.create({
   firstname: "Amina",
@@ -96,7 +96,7 @@ const customer = await client.customers.get("64a1b2c3d4e5f6a7b8c9d0e1");
 
 ### By Customer Number
 
-Each customer is assigned an auto-generated customer number by MaliPoPay:
+Each customer is assigned an auto-generated customer number by Malipopay:
 
 ```typescript
 const customer = await client.customers.getByNumber("CUST-00042");
@@ -183,7 +183,7 @@ Before creating a new customer, check if one already exists with the same phone 
 
 ```typescript
 async function getOrCreateCustomer(
-  client: MaliPoPay,
+  client: Malipopay,
   data: { firstname: string; lastname: string; phoneNumber: string; email?: string }
 ) {
   try {

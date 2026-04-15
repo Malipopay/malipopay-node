@@ -1,13 +1,13 @@
 import { describe, it, expect } from "vitest";
-import { MaliPoPay } from "../../src/client";
+import { Malipopay } from "../../src/client";
 
-describe("MaliPoPay Client", () => {
+describe("Malipopay Client", () => {
   it("should throw if no API key is provided", () => {
-    expect(() => new MaliPoPay("")).toThrow("API key is required");
+    expect(() => new Malipopay("")).toThrow("API key is required");
   });
 
   it("should create a client with default production environment", () => {
-    const client = new MaliPoPay("test-key");
+    const client = new Malipopay("test-key");
     expect(client).toBeDefined();
     expect(client.payments).toBeDefined();
     expect(client.customers).toBeDefined();
@@ -21,19 +21,19 @@ describe("MaliPoPay Client", () => {
   });
 
   it("should accept UAT environment", () => {
-    const client = new MaliPoPay("test-key", { environment: "uat" });
+    const client = new Malipopay("test-key", { environment: "uat" });
     expect(client).toBeDefined();
   });
 
   it("should accept custom base URL", () => {
-    const client = new MaliPoPay("test-key", {
+    const client = new Malipopay("test-key", {
       baseUrl: "http://localhost:3000",
     });
     expect(client).toBeDefined();
   });
 
   it("should accept timeout and retries options", () => {
-    const client = new MaliPoPay("test-key", {
+    const client = new Malipopay("test-key", {
       timeout: 5000,
       retries: 0,
     });

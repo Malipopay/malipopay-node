@@ -1,6 +1,6 @@
 # Payments
 
-Payments are the core of MaliPoPay. The SDK supports three payment flows: **Collection** (receiving money), **Disbursement** (sending money out), and **Payment Links** (shareable payment pages). All amounts are in the smallest currency unit -- for TZS, this means whole shillings (e.g., `15000` = TZS 15,000).
+Payments are the core of Malipopay. The SDK supports three payment flows: **Collection** (receiving money), **Disbursement** (sending money out), and **Payment Links** (shareable payment pages). All amounts are in the smallest currency unit -- for TZS, this means whole shillings (e.g., `15000` = TZS 15,000).
 
 ## Payment Types at a Glance
 
@@ -13,7 +13,7 @@ Payments are the core of MaliPoPay. The SDK supports three payment flows: **Coll
 
 ## Mobile Money Collection
 
-When you collect via mobile money, MaliPoPay sends a USSD push to the customer's phone. The customer confirms the payment on their handset (entering their PIN), and the funds settle into your MaliPoPay account.
+When you collect via mobile money, Malipopay sends a USSD push to the customer's phone. The customer confirms the payment on their handset (entering their PIN), and the funds settle into your Malipopay account.
 
 ### Supported Providers
 
@@ -27,9 +27,9 @@ The SDK automatically routes to the correct provider based on the phone number p
 ### Basic Collection
 
 ```typescript
-import { MaliPoPay } from "malipopay";
+import { Malipopay } from "malipopay";
 
-const client = new MaliPoPay(process.env.MALIPOPAY_API_KEY!);
+const client = new Malipopay(process.env.MALIPOPAY_API_KEY!);
 
 const payment = await client.payments.collect({
   description: "Order #5678 - 2x Kilimanjaro T-Shirts",
@@ -58,7 +58,7 @@ const payment = await client.payments.collect({
 
 ## Disbursement
 
-Disbursements send money from your MaliPoPay account to a mobile money wallet or bank account. Common uses: paying suppliers, sending salary, processing refunds.
+Disbursements send money from your Malipopay account to a mobile money wallet or bank account. Common uses: paying suppliers, sending salary, processing refunds.
 
 ```typescript
 const payout = await client.payments.disburse({
@@ -71,7 +71,7 @@ console.log(payout.reference); // "MPP-xyz789..."
 console.log(payout.status);    // "PENDING"
 ```
 
-> **Important:** Disbursements debit your MaliPoPay float balance. Ensure you have sufficient funds before initiating a payout.
+> **Important:** Disbursements debit your Malipopay float balance. Ensure you have sufficient funds before initiating a payout.
 
 ## Payment Verification
 
@@ -80,7 +80,7 @@ After initiating a collection, the payment starts in `PENDING` status. You shoul
 ### Approach 1: Poll for Status
 
 ```typescript
-async function waitForPayment(client: MaliPoPay, reference: string): Promise<PaymentResponse> {
+async function waitForPayment(client: Malipopay, reference: string): Promise<PaymentResponse> {
   const maxAttempts = 10;
   const delayMs = 5000; // 5 seconds between checks
 
@@ -250,7 +250,7 @@ const results = await client.payments.search({
 ### Get a Specific Payment
 
 ```typescript
-// By MaliPoPay reference
+// By Malipopay reference
 const payment = await client.payments.get("MPP-abc123");
 
 // Verify payment (also fetches current status)

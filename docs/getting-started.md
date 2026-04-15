@@ -1,9 +1,9 @@
-# Getting Started with MaliPoPay Node.js SDK
+# Getting Started with Malipopay Node.js SDK
 
 ## Prerequisites
 
 - **Node.js 18+** (the SDK uses the built-in `fetch` API and `node:crypto`)
-- A MaliPoPay account at [app.malipopay.co.tz](https://app.malipopay.co.tz)
+- A Malipopay account at [app.malipopay.co.tz](https://app.malipopay.co.tz)
 - An API key (see below)
 
 ## Installation
@@ -36,9 +36,9 @@ MALIPOPAY_API_KEY=mpk_live_xxxxxxxxxxxxxxxxxxxx
 ## Your First Payment in 5 Lines
 
 ```typescript
-import { MaliPoPay } from "malipopay";
+import { Malipopay } from "malipopay";
 
-const client = new MaliPoPay(process.env.MALIPOPAY_API_KEY!);
+const client = new Malipopay(process.env.MALIPOPAY_API_KEY!);
 
 const payment = await client.payments.collect({
   description: "Order #1234",
@@ -49,11 +49,11 @@ const payment = await client.payments.collect({
 console.log(payment); // { reference: "MPP-...", status: "PENDING", ... }
 ```
 
-This sends a USSD push to the customer's phone. They confirm the payment on their handset, and MaliPoPay notifies you via webhook once it completes.
+This sends a USSD push to the customer's phone. They confirm the payment on their handset, and Malipopay notifies you via webhook once it completes.
 
 ## Choosing an Environment
 
-MaliPoPay provides two environments:
+Malipopay provides two environments:
 
 | Environment  | Base URL                              | Use for                        |
 | ------------ | ------------------------------------- | ------------------------------ |
@@ -63,7 +63,7 @@ MaliPoPay provides two environments:
 By default the SDK connects to **production**. Switch to UAT for development and testing:
 
 ```typescript
-const client = new MaliPoPay(process.env.MALIPOPAY_API_KEY!, {
+const client = new Malipopay(process.env.MALIPOPAY_API_KEY!, {
   environment: "uat",
 });
 ```
@@ -77,9 +77,9 @@ The SDK is written in TypeScript and ships with full type declarations. You get 
 **TypeScript (ESM):**
 
 ```typescript
-import { MaliPoPay, CollectionParams, PaymentResponse } from "malipopay";
+import { Malipopay, CollectionParams, PaymentResponse } from "malipopay";
 
-const client = new MaliPoPay(process.env.MALIPOPAY_API_KEY!);
+const client = new Malipopay(process.env.MALIPOPAY_API_KEY!);
 
 const params: CollectionParams = {
   description: "Subscription renewal",
@@ -93,9 +93,9 @@ const result: ApiResponse<PaymentResponse> = await client.payments.collect(param
 **JavaScript (CommonJS):**
 
 ```javascript
-const { MaliPoPay } = require("malipopay");
+const { Malipopay } = require("malipopay");
 
-const client = new MaliPoPay(process.env.MALIPOPAY_API_KEY);
+const client = new Malipopay(process.env.MALIPOPAY_API_KEY);
 
 const result = await client.payments.collect({
   description: "Subscription renewal",
@@ -108,7 +108,7 @@ Both ESM and CommonJS imports are supported. The package exports work with `impo
 
 ## Project Structure
 
-The SDK is organized around resource namespaces that mirror the MaliPoPay API:
+The SDK is organized around resource namespaces that mirror the Malipopay API:
 
 ```
 client.payments    // Collections, disbursements, payment links, verification

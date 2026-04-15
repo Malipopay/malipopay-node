@@ -1,6 +1,6 @@
-import { MaliPoPay } from "malipopay";
+import { Malipopay } from "malipopay";
 
-const client = new MaliPoPay("your-api-key", {
+const client = new Malipopay("your-api-key", {
   environment: "uat", // use "production" for live
 });
 
