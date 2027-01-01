@@ -79,6 +79,8 @@ export interface PaymentResponse {
 
 export interface PaymentSearchParams {
   query?: string;
+  /** Your own reference, as you sent it in `reference`. */
+  customerReference?: string;
   status?: PaymentStatus;
   from?: string;
   to?: string;

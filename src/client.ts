@@ -16,7 +16,6 @@ const BASE_URLS = {
 } as const;
 
 const DEFAULT_TIMEOUT = 30_000;
-const DEFAULT_RETRIES = 2;
 
 export class Malipopay {
   public readonly payments: Payments;
@@ -45,7 +44,7 @@ export class Malipopay {
       baseUrl,
       apiKey,
       timeout: options?.timeout ?? DEFAULT_TIMEOUT,
-      retries: options?.retries ?? DEFAULT_RETRIES,
+      retries: options?.retries,
     });
 
     this.payments = new Payments(this.http);

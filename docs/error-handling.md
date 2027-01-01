@@ -1,6 +1,6 @@
 # Error Handling
 
-The Malipopay SDK uses a typed error hierarchy so you can catch specific problems and respond appropriately -- whether that means retrying the request, showing a message to the user, or alerting your team.
+The Malipopay SDK uses a typed error hierarchy so you can catch specific problems and respond appropriately -- whether that means checking a payment, showing a message to the user, or alerting your team.
 
 ## Error Class Hierarchy
 
@@ -81,11 +81,11 @@ try {
     console.error(`Rate limited. Retry after ${error.retryAfter ?? "a few"} seconds.`);
 
   } else if (error instanceof ApiError) {
-    // 5xx -- Server-side issue
+    // 5xx -- Server-side issue. The payment may exist: check before sending again
     console.error(`Server error (${error.statusCode}): ${error.message}`);
 
   } else if (error instanceof ConnectionError) {
-    // Network failure, DNS error, or timeout
+    // Network failure or timeout. The payment may exist: check before sending again
     console.error("Cannot reach Malipopay API:", error.message);
 
   } else if (error instanceof MalipopayError) {
@@ -99,61 +99,56 @@ try {
 }
 ```
 
-## Retry Strategies
+## When a Payment Call Gets No Clear Answer
 
-The SDK automatically retries on `429` and `5xx` errors (up to the configured `retries` count, default 2). But if you need custom retry logic, here are patterns for each retryable error.
-
-### Retrying Rate Limit Errors
-
-`RateLimitError` includes a `retryAfter` property (in seconds) from the `Retry-After` header. Always respect this value:
+A `ConnectionError` (timeout or lost connection) or an `ApiError` (5xx) does not mean the payment failed. Malipopay may have created it and sent the prompt. Sending it again can make a second payment, so look first:
 
 ```typescript
-async function collectWithRetry(
-  client: Malipopay,
-  params: { description: string; amount: number; phoneNumber: string },
-  maxAttempts = 3
-) {
-  for (let attempt = 0; attempt < maxAttempts; attempt++) {
-    try {
-      return await client.payments.collect(params);
-    } catch (error) {
-      if (error instanceof RateLimitError && attempt < maxAttempts - 1) {
-        const waitSeconds = error.retryAfter ?? 5;
-        console.log(`Rate limited. Waiting ${waitSeconds}s before retry...`);
-        await new Promise((r) => setTimeout(r, waitSeconds * 1000));
-        continue;
-      }
-      throw error;
-    }
+// Your own reference, saved before you call. It is how you find the payment again.
+const reference = "ORDER-5678";
+
+try {
+  await client.payments.collect({
+    reference,
+    description: "Order #5678",
+    amount: 45000,
+    phoneNumber: "255712345678",
+  });
+} catch (error) {
+  if (error instanceof ConnectionError || error instanceof ApiError) {
+    // No clear answer. Look before sending again.
+    const found = await client.payments.search({ customerReference: reference });
+    // A payment is there: follow its status. Do not collect again.
+    // Nothing is there: wait a minute, look once more, then send it again.
+  } else {
+    throw error;
   }
 }
 ```
 
-### Retrying Server Errors
+Two things make this work:
 
-For `ApiError` (5xx), use exponential backoff:
+- **Send your own `reference` with every payment**, unique for each order, and save it before the call. Malipopay stores it as `customerReference`. It is a label for finding the payment; it does not stop a second one.
+- **Check the status before you act.** A payment that is still pending can be paid at any moment.
+
+For a payout, look at its status before you approve or send it again.
+
+## What the SDK Repeats by Itself
+
+Reads are repeated up to 2 times after a `429`, a `5xx` or a timeout. Calls that create, send or change something are sent once, unless you set [`retries`](./configuration.md#retries).
+
+### Rate Limits
+
+`RateLimitError` has a `retryAfter` property in seconds, from the `Retry-After` header. The limit refuses a request before any payment is made, so after that wait you can send a collection again:
 
 ```typescript
-async function collectWithBackoff(
-  client: Malipopay,
-  params: { description: string; amount: number; phoneNumber: string },
-  maxAttempts = 3
-) {
-  for (let attempt = 0; attempt < maxAttempts; attempt++) {
-    try {
-      return await client.payments.collect(params);
-    } catch (error) {
-      if (error instanceof ApiError && attempt < maxAttempts - 1) {
-        const delayMs = Math.min(1000 * 2 ** attempt, 10000); // 1s, 2s, 4s... max 10s
-        console.log(`Server error (${error.statusCode}). Retrying in ${delayMs}ms...`);
-        await new Promise((r) => setTimeout(r, delayMs));
-        continue;
-      }
-      throw error;
-    }
-  }
+if (error instanceof RateLimitError) {
+  const waitSeconds = error.retryAfter ?? 60;
+  // Put the order back in your queue and send it after waitSeconds.
 }
 ```
+
+On `payments.retry`, a 429 means a prompt is already on its way. Wait for its result.
 
 ### Do NOT Retry These
 
@@ -197,8 +192,8 @@ function logMalipopayError(error: MalipopayError) {
 | `ValidationError: amount must be greater than 0` | Amount is zero, negative, or not a number | Pass a positive integer in TZS (e.g., `15000` for TZS 15,000). |
 | `NotFoundError: Resource not found` | Wrong payment reference or customer ID | Verify the reference exists. Check for typos. |
 | `RateLimitError: Rate limit exceeded` | Too many API calls in a short window | Wait for `retryAfter` seconds. Consider batching requests. |
-| `ApiError: Internal server error` | Transient Malipopay server issue | Retry with backoff. If persistent, contact support. |
-| `ConnectionError: Request timed out` | Slow network or Malipopay API is unreachable | Check your network. Increase `timeout` in the constructor. Retry. |
+| `ApiError: Internal server error` | Transient Malipopay server issue | For a payment, check its status by reference first. If it persists, contact support. |
+| `ConnectionError: Request timed out` | Slow network or Malipopay API is unreachable | For a payment, check its status by reference first. Then check your network, or increase `timeout`. |
 
 ## Error Handling in Express Routes
 
@@ -236,7 +231,8 @@ app.post("/checkout", express.json(), async (req, res) => {
       });
     } else if (error instanceof MalipopayError) {
       console.error("Malipopay error:", error);
-      res.status(502).json({ error: "Payment service error. Please try again." });
+      // Do not ask the customer to pay again yet: the payment may exist.
+      res.status(502).json({ error: "We are checking your payment. Please wait." });
     } else {
       throw error; // Let Express error handler deal with it
     }
@@ -247,5 +243,5 @@ app.post("/checkout", express.json(), async (req, res) => {
 ## Next Steps
 
 - [Webhooks](./webhooks.md) -- handle errors in webhook processing
-- [Configuration](./configuration.md) -- tune timeout and retry settings
+- [Configuration](./configuration.md) -- set the timeout, and what is repeated
 - [Payments](./payments.md) -- payment flows that may throw errors
