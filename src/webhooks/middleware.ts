@@ -40,7 +40,8 @@ export function webhookMiddleware(options: WebhookMiddlewareOptions) {
         return;
       }
 
-      const rawBody = await getRawBody(req);
+      // After express.raw() the stream is already read, and the bytes are on body.
+      const rawBody = Buffer.isBuffer(req.body) ? req.body : await getRawBody(req);
       const event = webhooks.constructEvent(rawBody, signature);
       req.malipopayEvent = event;
       next();

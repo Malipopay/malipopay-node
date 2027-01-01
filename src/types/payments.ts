@@ -1,18 +1,29 @@
-export type PaymentMode = "PAYOUT" | "CHARGE" | "REFUND";
+export type PaymentMode = "PAYOUT" | "CHARGE";
 export type Currency = "TZS" | "USD" | "NGN";
+/**
+ * Paid: SUCCESSFUL or PAID. PARTIAL: part of the amount has arrived.
+ * Not paid and closed: FAILED, REJECTED, CUSTOMER_REJECTED, CANCELLED, EXPIRED.
+ * The others are still open, and can still be paid.
+ */
 export type PaymentStatus =
   | "PENDING"
-  | "COMPLETED"
+  | "PROCESSING"
+  | "PROCESSED"
+  | "AWAITING_APPROVAL"
+  | "APPROVED"
+  | "SUCCESSFUL"
+  | "PAID"
+  | "PARTIAL"
   | "FAILED"
-  | "REVERSED"
-  | "CANCELLED";
+  | "REJECTED"
+  | "CUSTOMER_REJECTED"
+  | "CANCELLED"
+  | "EXPIRED"
+  | "SUSPENDED";
 
 export interface PaymentMethodDetails {
-  type: "MOBILE_MONEY" | "BANK" | "CARD" | "USSD";
-  provider?: string;
-  accountNumber?: string;
-  phoneNumber?: string;
-  bankCode?: string;
+  /** The exact method, such as MPESA_TZ_PUSH, AIRTELMONEY_TZ_PUSH or CARD. */
+  type: string;
 }
 
 export interface PaymentCustomer {
@@ -33,6 +44,7 @@ export interface InitiatePaymentParams {
 
 export interface CollectionParams {
   reference?: string;
+  amountType?: "FULL" | "FIXED" | "FLEXIBLE";
   description: string;
   amount: number;
   phoneNumber: string;
@@ -49,6 +61,8 @@ export interface PayNowParams {
   amount: number;
   reference: string;
   env: "PROD" | "TEST";
+  /** Who pays. The server needs it. */
+  customer: { mno: string; phoneNumber: string };
 }
 
 export interface ApprovePaymentParams {
@@ -59,6 +73,10 @@ export interface ApprovePaymentParams {
 export interface CreatePaymentLinkParams {
   amount: number;
   phoneNumber: string;
+  description?: string;
+  /** Your own reference. It comes back as `customerReference`. */
+  reference?: string;
+  amountType?: "FULL" | "FIXED" | "FLEXIBLE";
 }
 
 export interface PaymentReportParams {
@@ -78,9 +96,21 @@ export interface PaymentResponse {
 }
 
 export interface PaymentSearchParams {
-  query?: string;
+  reference?: string;
+  /** Your own reference, as you sent it in `reference`. */
+  customerReference?: string;
   status?: PaymentStatus;
+  mode?: PaymentMode;
+  /** The payer's number. */
+  phone?: string;
+  fullName?: string;
+  /** First day, like 2027-01-01. */
+  dateFrom?: string;
+  /** Last day, included. */
+  dateTo?: string;
+  /** @deprecated Use `dateFrom`. */
   from?: string;
+  /** @deprecated Use `dateTo`. */
   to?: string;
   page?: number;
   limit?: number;

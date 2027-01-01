@@ -30,113 +30,127 @@ console.log(payment.reference); // "PAY-abc123"
 ```typescript
 const client = new Malipopay("your-api-key", {
   environment: "uat",        // "production" (default) or "uat"
-  timeout: 30000,            // Request timeout in ms (default: 30000)
-  retries: 2,                // Auto-retry on 5xx/429 (default: 2)
+  timeout: 65000,            // For every call, in ms. Default: 30000 for reads, 65000 for payments
   webhookSecret: "whsec_...", // For webhook signature verification
 });
 ```
+
+Reads (lists, searches, status checks) are repeated twice by themselves after a 429, a 5xx or a timeout, and a payment is always sent once, whatever you set. `retries` changes the number for reads only. See [Configuration](docs/configuration.md#retries).
 
 ## Usage
 
 ### Payments
 
 ```typescript
-// Collect payment
+// Collect from a phone
 const payment = await client.payments.collect({
   description: "Order #1234",
   amount: 10000,
   phoneNumber: "255712345678",
+  reference: "ORDER-1234",  // your own, so you can find the payment again
 });
 
-// Disburse funds
-const payout = await client.payments.disburse({
-  description: "Salary payment",
-  amount: 50000,
-  phoneNumber: "255712345678",
-});
+// What is the payment's status?
+const status = await client.payments.verify("ML00001");
 
-// Verify payment status
-const status = await client.payments.verify("PAY-abc123");
+// Find it by your own reference
+const found = await client.payments.search({ customerReference: "ORDER-1234" });
 
-// Search payments
-const results = await client.payments.search({
-  status: "COMPLETED",
-  from: "2026-01-01",
-  to: "2026-03-31",
-});
-
-// Create payment link
-const link = await client.payments.createLink({
-  amount: 25000,
-  phoneNumber: "255712345678",
-});
+// A page where the customer pays
+const link = await client.payments.createLink({ amount: 25000, phoneNumber: "255712345678" });
 ```
+
+Amounts are whole shillings. Every field is in the [payments guide](docs/payments.md).
 
 ### Customers
 
 ```typescript
-// Create customer
-const customer = await client.customers.create({
-  phoneNumber: "255712345678",
-  firstname: "John",
-  lastname: "Doe",
-  email: "john@example.com",
-});
+// The name the network has for a number
+const customer = await client.customers.verify("255712345678");
 
-// Search customers
-const customers = await client.customers.search({ query: "John" });
-
-// Verify customer
-const verified = await client.customers.verify("255712345678");
+// A customer you have
+const known = await client.customers.getByPhone("255712345678");
 ```
+
+A customer is saved by itself when you collect from a number or make an invoice for one.
 
 ### Invoices
 
 ```typescript
-// Create invoice
 const invoice = await client.invoices.create({
-  customer: "customer-id",
+  type: "INVOICE",
+  customer: {
+    firstname: "John",
+    lastname: "Doe",
+    phoneNumber: "255712345678",
+  },
   items: [
-    { description: "Web Development", quantity: 1, unitPrice: 500000 },
+    { name: "Web development", description: "Web development", quantity: 1, unit_price: 500000, tax_code: 1 },
   ],
-  dueDate: "2026-05-01",
-  currency: "TZS",
-  taxRate: 18,
+  due_date: "2027-05-01",
 });
 
-// Record payment against invoice
+// Cash, or a transfer that did not come through Malipopay
 await client.invoices.recordPayment({
-  invoiceId: "invoice-id",
+  invoice_no: "INV-0042",
   amount: 500000,
-  reference: "PAY-abc123",
+  channel: "CASH",
 });
 ```
 
-### Products
+Every field is in the [invoice guide](docs/invoices.md).
+
+### Products and tariffs
 
 ```typescript
-const product = await client.products.create({
-  name: "Monthly Subscription",
-  price: 25000,
-  currency: "TZS",
-  category: "subscription",
+const products = await client.products.list();
+const product = await client.products.get("64a1b2c3d4e5f6a7b8c9d0e1");
+
+// What a payment of this size costs
+const tariffs = await client.transactions.tariffs({
+  amount: 50000,
+  provider: "Vodacom",
+  category: "C2B",
+  network: "on",
 });
-```
-
-### Transactions
-
-```typescript
-const transactions = await client.transactions.list();
-const tx = await client.transactions.get("tx-id");
-const search = await client.transactions.search({ status: "COMPLETED" });
 ```
 
 ### Account
 
 ```typescript
-const balance = await client.account.transactions();
 const reconciliation = await client.account.reconciliation();
+const one = await client.account.getReconciliation("ML00001");
 ```
+
+These calls take no filters: they return the whole report. `account.searchReconciliation` does not work yet: use `account.getReconciliation(reference)`.
+
+### Calls that need a dashboard sign-in
+
+These calls are in the SDK, but the server answers an API key with an error. They need a dashboard sign-in and are not open to API keys yet. Use the [dashboard](https://app.malipopay.co.tz) for now.
+
+| Call | What it does |
+| --- | --- |
+| `payments.disburse` | Send money out |
+| `payments.approve` | Approve a payout |
+| `payments.confirmApproval` | Confirm an approval with its code |
+| `payments.dashboard` | Totals for the dashboard |
+| `payments.report` | The payment report |
+| `customers.create` | Add a customer |
+| `customers.list` | List your customers |
+| `customers.search` | Search your customers |
+| `invoices.update` | Change an invoice |
+| `invoices.approveDraft` | Turn a draft into an invoice |
+| `invoices.nextInvoiceNo` | The next invoice number |
+| `invoices.dashboard` | Invoice totals |
+| `products.create` | Add a product |
+| `products.update` | Change a product |
+| `transactions.list` | List transactions |
+| `transactions.get` | One transaction |
+| `transactions.search` | Search transactions |
+| `transactions.paginate` | Transactions of a period |
+| `account.transactions` | Account transactions |
+| `account.searchTransactions` | Search account transactions |
+| `account.getTransaction` | One account transaction |
 
 ### SMS
 
@@ -176,15 +190,23 @@ const client = new Malipopay("your-api-key", {
 // Verify and parse webhook
 const event = client.webhooks.constructEvent(
   rawBody,                              // request body as string or Buffer
-  req.headers["x-malipopay-signature"], // signature header
+  req.headers["x-malipopay-signature"] as string, // signature header
 );
 
-switch (event.type) {
-  case "payment.completed":
-    console.log("Payment completed:", event.data);
+switch (event.event) {
+  case "payment.confirmed": {
+    // Also comes for a part payment. orderTotal is yours: what the order costs in your own records.
+    const total = await orderTotal(event.customerReference);
+    const paid = event.status === "SUCCESSFUL" || event.status === "PAID";
+    if (paid && total !== undefined && event.amount >= total) {
+      console.log("Paid in full:", event.reference, event.amount);
+    } else {
+      console.log("Not paid in full:", event.reference, event.amount, event.status);
+    }
     break;
+  }
   case "payment.failed":
-    console.log("Payment failed:", event.data);
+    console.log("Not paid:", event.reference, event.message);
     break;
 }
 ```
@@ -199,11 +221,10 @@ const app = express();
 
 app.post(
   "/webhooks",
-  express.raw({ type: "application/json" }),
   webhookMiddleware({ secret: "whsec_your_secret" }),
   (req, res) => {
-    const event = req.malipopayEvent;
-    console.log("Event:", event.type);
+    const event = req.malipopayEvent!;
+    console.log("Event:", event.event, event.reference);
     res.json({ received: true });
   }
 );
@@ -224,6 +245,8 @@ try {
   }
 }
 ```
+
+After a `ConnectionError` or a 5xx on a payment call, the payment may exist. Check its status by reference before you send it again: see [Error handling](docs/error-handling.md#when-a-payment-call-gets-no-clear-answer).
 
 Error types: `AuthenticationError` (401), `PermissionError` (403), `NotFoundError` (404), `ValidationError` (422), `RateLimitError` (429), `ApiError` (5xx), `ConnectionError` (network).
 

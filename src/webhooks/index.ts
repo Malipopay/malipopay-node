@@ -1,24 +1,67 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { MalipopayError } from "../errors";
 
-export interface WebhookEvent {
-  type: string;
-  data: Record<string, unknown>;
-  timestamp: string;
-  reference?: string;
+/** The events Malipopay sends. */
+export type WebhookEventType =
+  | "payment.confirmed"
+  | "payment.failed"
+  | "payment.refunded"
+  | "payout.approved"
+  | "payout.confirmed"
+  | "payout.failed"
+  | "deposit.received"
+  | "invoice.created"
+  | "invoice.updated"
+  | "invoice.paid"
+  | "invoice.cancelled"
+  | "sms.delivered"
+  | "sms.failed";
+
+export interface WebhookCustomer {
+  firstname?: string;
+  lastname?: string;
+  phoneNumber?: string;
+  email?: string;
+  mno?: string;
+  [field: string]: unknown;
 }
 
-export type WebhookEventType =
-  | "payment.initiated"
-  | "payment.completed"
-  | "payment.failed"
-  | "payment.reversed"
-  | "collection.completed"
-  | "collection.failed"
-  | "disbursement.completed"
-  | "disbursement.failed"
-  | "invoice.paid"
-  | "invoice.overdue";
+/** One message from Malipopay. Every field is at the top level. */
+export interface WebhookEvent {
+  /** What happened. A name this version does not know is handed to you as it came. */
+  event: WebhookEventType | (string & {});
+  /** Malipopay's reference for the payment. */
+  reference: string;
+  /** Your own reference, when you sent one. */
+  customerReference?: string | null;
+  /** The payment's status, such as SUCCESSFUL, PARTIAL, FAILED or REFUNDED. */
+  status: string;
+  /**
+   * What has been paid so far, or what was sent or refunded. 0 when nothing was.
+   * Compare it with what the order costs: payment.confirmed also comes for a part payment.
+   */
+  amount: number;
+  /** The kind of payment, such as CHARGE or PAYOUT. What happened is in `event`. */
+  type: string;
+  merchantAccountId: string;
+  customer?: WebhookCustomer | null;
+  transactionId?: string;
+  /** When the message was made: yyyymmddHHMMss. */
+  timestamp: string;
+  /** Collection, Disbursement, Invoicing or Bulk SMS. */
+  service: string;
+  /** One sentence you can show to a person. */
+  message: string;
+  /** The outcome as a number, the same for every network. */
+  code: number;
+  /** Money in only: CARD, MOBILE, BANK, or MIXED. */
+  channel?: string;
+  collections?: Array<{ channel: string; amount: number; provider?: string | null; [field: string]: unknown }>;
+  invoice?: Record<string, unknown>;
+  deposit?: Record<string, unknown>;
+  /** An older signature. Use the X-Malipopay-Signature header. */
+  payloadSignature?: string;
+}
 
 export class Webhooks {
   private readonly secret?: string;

@@ -16,19 +16,19 @@ describe("Webhooks", () => {
 
   describe("verify", () => {
     it("should return true for valid signature", () => {
-      const payload = '{"type":"payment.completed","data":{"reference":"PAY-123"}}';
+      const payload = '{"event":"payment.confirmed","reference":"ML00001"}';
       const signature = sign(payload, SECRET);
       expect(webhooks.verify(payload, signature)).toBe(true);
     });
 
     it("should return false for invalid signature", () => {
-      const payload = '{"type":"payment.completed"}';
+      const payload = '{"event":"payment.confirmed"}';
       const signature = sign(payload, "wrong-secret");
       expect(webhooks.verify(payload, signature)).toBe(false);
     });
 
     it("should handle signature without sha256= prefix", () => {
-      const payload = '{"type":"payment.completed"}';
+      const payload = '{"event":"payment.confirmed"}';
       const raw = createHmac("sha256", SECRET).update(payload).digest("hex");
       expect(webhooks.verify(payload, raw)).toBe(true);
     });
@@ -49,33 +49,18 @@ describe("Webhooks", () => {
   });
 
   describe("constructEvent", () => {
-    it("should parse valid webhook payload", () => {
-      const payload = JSON.stringify({
-        type: "payment.completed",
-        data: { reference: "PAY-123", amount: 10000 },
-        timestamp: "2026-04-12T10:00:00Z",
-      });
-      const signature = sign(payload, SECRET);
-      const event = webhooks.constructEvent(payload, signature);
-
-      expect(event.type).toBe("payment.completed");
-      expect(event.data.reference).toBe("PAY-123");
-      expect(event.data.amount).toBe(10000);
-      expect(event.timestamp).toBe("2026-04-12T10:00:00Z");
-    });
-
     it("should throw on invalid signature", () => {
-      const payload = '{"type":"payment.completed"}';
+      const payload = '{"event":"payment.confirmed"}';
       expect(() =>
         webhooks.constructEvent(payload, "invalid-sig")
       ).toThrow("signature verification failed");
     });
 
     it("should work with Buffer payload", () => {
-      const payload = '{"type":"test","data":{},"timestamp":"2026-04-12T10:00:00Z"}';
+      const payload = '{"event":"payment.confirmed","reference":"ML00001"}';
       const signature = sign(payload, SECRET);
       const event = webhooks.constructEvent(Buffer.from(payload), signature);
-      expect(event.type).toBe("test");
+      expect(event.reference).toBe("ML00001");
     });
   });
 

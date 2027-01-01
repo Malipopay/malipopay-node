@@ -3,8 +3,15 @@ export interface CreateCustomerParams {
   firstname: string;
   lastname: string;
   email?: string;
-  type?: "INDIVIDUAL" | "BUSINESS";
-  address?: Record<string, unknown>;
+  business_name?: string;
+  billingAddress?: {
+    address_1?: string;
+    address_2?: string;
+    city?: string;
+    state?: string;
+    postcode?: string;
+    country?: string;
+  };
 }
 
 export interface CustomerResponse {
@@ -13,7 +20,10 @@ export interface CustomerResponse {
   firstname: string;
   lastname: string;
   email?: string;
-  type?: string;
+  business_name?: string;
+  customer_no: string;
+  /** The mobile network. */
+  mno?: string;
   project: string;
   deleted: boolean;
   createdAt: string;
@@ -21,7 +31,12 @@ export interface CustomerResponse {
 }
 
 export interface CustomerSearchParams {
+  /** For `search`. A list does not read it. */
   query?: string;
+  phoneNumber?: string;
+  email?: string;
+  dateFrom?: string;
+  dateTo?: string;
   page?: number;
   limit?: number;
 }

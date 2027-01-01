@@ -1,9 +1,19 @@
 import http from "node:http";
-import { Malipopay } from "malipopay";
+import { Malipopay, type WebhookEvent } from "malipopay";
 
 const client = new Malipopay("your-api-key", {
   webhookSecret: "whsec_your_webhook_secret",
 });
+
+// Stands in for your own records: what each order costs.
+const orders = new Map<unknown, number>([["ORDER-1001", 45000]]);
+
+/** True when the whole order is paid. */
+function paidInFull(event: WebhookEvent): boolean {
+  const total = orders.get(event.customerReference);
+  const paid = event.status === "SUCCESSFUL" || event.status === "PAID";
+  return paid && total !== undefined && event.amount >= total;
+}
 
 const server = http.createServer(async (req, res) => {
   if (req.method === "POST" && req.url === "/webhooks/malipopay") {
@@ -17,19 +27,29 @@ const server = http.createServer(async (req, res) => {
     try {
       const event = client.webhooks.constructEvent(rawBody, signature);
 
-      switch (event.type) {
-        case "payment.completed":
-          console.log("Payment completed:", event.data.reference);
-          // Update your order status, send confirmation, etc.
+      switch (event.event) {
+        case "payment.confirmed":
+          // Also comes when only part of the amount has arrived.
+          if (paidInFull(event)) {
+            console.log("Paid in full:", event.reference, event.amount);
+          } else {
+            console.log("Not paid in full:", event.reference, event.amount, event.status);
+          }
           break;
         case "payment.failed":
-          console.log("Payment failed:", event.data.reference);
+          console.log("Not paid:", event.reference, event.message);
           break;
-        case "disbursement.completed":
-          console.log("Disbursement sent:", event.data.reference);
+        case "payment.refunded":
+          console.log("Refunded:", event.reference, event.amount);
+          break;
+        case "payout.confirmed":
+          console.log("Payout arrived:", event.reference, event.amount);
+          break;
+        case "payout.failed":
+          console.log("Payout failed:", event.reference, event.message);
           break;
         default:
-          console.log("Unhandled event:", event.type);
+          console.log("Nothing to do for:", event.event);
       }
 
       res.writeHead(200, { "Content-Type": "application/json" });

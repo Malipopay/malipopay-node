@@ -137,10 +137,10 @@ async function scheduleInvoiceReminder(
   phones: string[],
   invoiceRef: string,
   amount: number,
-  dueDate: string
+  due: string
 ) {
   // Send reminder one day before due date
-  const reminderDate = new Date(dueDate);
+  const reminderDate = new Date(due);
   reminderDate.setDate(reminderDate.getDate() - 1);
   reminderDate.setHours(9, 0, 0, 0); // 9 AM
 
@@ -156,24 +156,23 @@ async function scheduleInvoiceReminder(
 ### Post-Collection Confirmation
 
 ```typescript
-// In your webhook handler, send an SMS when a payment completes
-async function onPaymentCompleted(event: WebhookEvent) {
-  const { phoneNumber, amount, description } = event.data as {
-    phoneNumber: string;
-    amount: number;
-    description: string;
-  };
+// Call this from your webhook handler. paidInFull is in the webhook guide:
+// payment.confirmed also comes for a part payment.
+async function onPaymentConfirmed(event: WebhookEvent) {
+  const phoneNumber = event.customer?.phoneNumber;
+  if (event.event !== "payment.confirmed" || !phoneNumber) return;
+  if (!(await paidInFull(event))) return;
 
   await client.sms.send({
     sender: "MYSHOP",
     phoneNumber,
-    message: `Confirmed: TZS ${amount.toLocaleString()} received for "${description}". Ref: ${event.reference}. Thank you!`,
+    message: `Confirmed: TZS ${event.amount.toLocaleString()} received. Ref: ${event.reference}. Thank you!`,
   });
 }
 ```
 
 ## Next Steps
 
-- [Payments](./payments.md) -- collect and disburse payments
+- [Payments](./payments.md) -- collect money and share payment links
 - [Webhooks](./webhooks.md) -- trigger SMS from payment events
 - [Error Handling](./error-handling.md) -- handle SMS delivery errors

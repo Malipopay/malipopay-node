@@ -1,5 +1,4 @@
 import type { HttpClient } from "../http";
-import type { ApiResponse } from "../types/common";
 
 export interface BankItem {
   name: string;
@@ -23,27 +22,27 @@ export interface CountryItem {
 export class References {
   constructor(private readonly http: HttpClient) {}
 
-  async banks(): Promise<ApiResponse<BankItem[]>> {
+  async banks(): Promise<BankItem[]> {
     return this.http.get("/api/v1/standard/banks");
   }
 
-  async institutions(): Promise<ApiResponse<unknown>> {
+  async institutions(): Promise<unknown> {
     return this.http.get("/api/v1/standard/institutions");
   }
 
-  async currencies(): Promise<ApiResponse<CurrencyItem[]>> {
+  async currencies(): Promise<CurrencyItem[]> {
     return this.http.get("/api/v1/standard/currency");
   }
 
-  async countries(): Promise<ApiResponse<CountryItem[]>> {
+  async countries(): Promise<CountryItem[]> {
     return this.http.get("/api/v1/standard/countries");
   }
 
-  async businessTypes(): Promise<ApiResponse<unknown>> {
+  async businessTypes(): Promise<unknown> {
     return this.http.get("/api/v1/standard/businessType");
   }
 
-  async organizationalTypes(): Promise<ApiResponse<unknown>> {
+  async organizationalTypes(): Promise<unknown> {
     return this.http.get("/api/v1/standard/organizationalType");
   }
 }

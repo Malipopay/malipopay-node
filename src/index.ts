@@ -50,15 +50,18 @@ export type {
 export type {
   InvoiceStatus,
   InvoiceItem,
+  InvoiceCustomer,
   CreateInvoiceParams,
   RecordPaymentParams,
   ApproveDraftParams,
   InvoiceResponse,
+  NextInvoiceNo,
 } from "./types/invoices";
 
 export type {
   CreateProductParams,
   ProductResponse,
+  UpdateProductParams,
 } from "./types/products";
 
 export type {
@@ -66,6 +69,7 @@ export type {
   TransactionStatus,
   TransactionResponse,
   TransactionSearchParams,
+  TransactionSearchResult,
 } from "./types/transactions";
 
 export type {
@@ -75,7 +79,7 @@ export type {
   SmsResponse,
 } from "./types/sms";
 
-export type { WebhookEvent, WebhookEventType } from "./webhooks/index";
+export type { WebhookEvent, WebhookEventType, WebhookCustomer } from "./webhooks/index";
 export type { WebhookMiddlewareOptions } from "./webhooks/middleware";
 export type { BankItem, CurrencyItem, CountryItem } from "./resources/references";
 
