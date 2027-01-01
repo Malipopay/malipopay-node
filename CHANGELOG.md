@@ -37,6 +37,8 @@
 
 ### Guides
 
+- **Check the status and the amount before you hand over anything.** `payment.confirmed` also comes when only part of the amount has arrived. Every example now does both checks, and compares with the price in your own records. Look for this in your code.
+- The webhook guide says which header carries which signature while you change the webhook secret.
 - The advice to use more retries for payments, and the examples that collected in a loop, are gone. They are replaced by how to look a payment up first.
 
 ## 1.1.0 (15 April 2026)

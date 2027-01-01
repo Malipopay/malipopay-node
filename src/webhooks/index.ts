@@ -36,7 +36,10 @@ export interface WebhookEvent {
   customerReference?: string | null;
   /** The payment's status, such as SUCCESSFUL, PARTIAL, FAILED or REFUNDED. */
   status: string;
-  /** What was paid, sent or refunded. 0 when nothing was. */
+  /**
+   * What has been paid so far, or what was sent or refunded. 0 when nothing was.
+   * Compare it with what the order costs: payment.confirmed also comes for a part payment.
+   */
   amount: number;
   /** The kind of payment, such as CHARGE or PAYOUT. What happened is in `event`. */
   type: string;

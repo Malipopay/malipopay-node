@@ -156,10 +156,12 @@ async function scheduleInvoiceReminder(
 ### Post-Collection Confirmation
 
 ```typescript
-// Call this from your webhook handler
+// Call this from your webhook handler. paidInFull is in the webhook guide:
+// payment.confirmed also comes for a part payment.
 async function onPaymentConfirmed(event: WebhookEvent) {
   const phoneNumber = event.customer?.phoneNumber;
   if (event.event !== "payment.confirmed" || !phoneNumber) return;
+  if (!(await paidInFull(event))) return;
 
   await client.sms.send({
     sender: "MYSHOP",

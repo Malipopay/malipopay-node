@@ -184,9 +184,17 @@ const event = client.webhooks.constructEvent(
 );
 
 switch (event.event) {
-  case "payment.confirmed":
-    console.log("Paid:", event.reference, event.amount, event.status);
+  case "payment.confirmed": {
+    // Also comes for a part payment. orderTotal is yours: what the order costs in your own records.
+    const total = await orderTotal(event.customerReference);
+    const paid = event.status === "SUCCESSFUL" || event.status === "PAID";
+    if (paid && total !== undefined && event.amount >= total) {
+      console.log("Paid in full:", event.reference, event.amount);
+    } else {
+      console.log("Not paid in full:", event.reference, event.amount, event.status);
+    }
     break;
+  }
   case "payment.failed":
     console.log("Not paid:", event.reference, event.message);
     break;
