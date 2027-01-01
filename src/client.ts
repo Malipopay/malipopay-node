@@ -15,8 +15,6 @@ const BASE_URLS = {
   uat: "https://core-uat.malipopay.co.tz",
 } as const;
 
-const DEFAULT_TIMEOUT = 30_000;
-
 export class Malipopay {
   public readonly payments: Payments;
   public readonly customers: Customers;
@@ -43,7 +41,7 @@ export class Malipopay {
     this.http = new HttpClient({
       baseUrl,
       apiKey,
-      timeout: options?.timeout ?? DEFAULT_TIMEOUT,
+      timeout: options?.timeout,
       retries: options?.retries,
     });
 

@@ -17,19 +17,25 @@ const server = http.createServer(async (req, res) => {
     try {
       const event = client.webhooks.constructEvent(rawBody, signature);
 
-      switch (event.type) {
-        case "payment.completed":
-          console.log("Payment completed:", event.data.reference);
-          // Update your order status, send confirmation, etc.
+      switch (event.event) {
+        case "payment.confirmed":
+          // status is PARTIAL when only part of the amount has arrived.
+          console.log("Paid:", event.reference, event.amount, event.status);
           break;
         case "payment.failed":
-          console.log("Payment failed:", event.data.reference);
+          console.log("Not paid:", event.reference, event.message);
           break;
-        case "disbursement.completed":
-          console.log("Disbursement sent:", event.data.reference);
+        case "payment.refunded":
+          console.log("Refunded:", event.reference, event.amount);
+          break;
+        case "payout.confirmed":
+          console.log("Payout arrived:", event.reference, event.amount);
+          break;
+        case "payout.failed":
+          console.log("Payout failed:", event.reference, event.message);
           break;
         default:
-          console.log("Unhandled event:", event.type);
+          console.log("Nothing to do for:", event.event);
       }
 
       res.writeHead(200, { "Content-Type": "application/json" });

@@ -92,11 +92,21 @@ export interface PaymentResponse {
 }
 
 export interface PaymentSearchParams {
-  query?: string;
+  reference?: string;
   /** Your own reference, as you sent it in `reference`. */
   customerReference?: string;
   status?: PaymentStatus;
+  mode?: PaymentMode;
+  /** The payer's number. */
+  phone?: string;
+  fullName?: string;
+  /** First day, like 2027-01-01. */
+  dateFrom?: string;
+  /** Last day, included. */
+  dateTo?: string;
+  /** @deprecated Use `dateFrom`. */
   from?: string;
+  /** @deprecated Use `dateTo`. */
   to?: string;
   page?: number;
   limit?: number;

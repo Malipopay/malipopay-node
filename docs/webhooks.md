@@ -7,7 +7,7 @@ Without webhooks you would need to poll `payments.verify()` in a loop -- which i
 ## How It Works
 
 1. You register a webhook URL in your Malipopay dashboard.
-2. When an event occurs (payment completed, invoice paid, etc.), Malipopay sends an HTTP POST to your URL with a JSON payload.
+2. When an event occurs (payment confirmed, invoice paid, etc.), Malipopay sends an HTTP POST to your URL with a JSON payload.
 3. Your server verifies the signature, processes the event, and responds with a `200` status.
 
 ## Setting Up Your Webhook URL
@@ -36,43 +36,41 @@ The SDK provides a ready-made Express middleware that handles signature verifica
 
 ```typescript
 import express from "express";
-import { Malipopay, webhookMiddleware } from "malipopay";
+import { webhookMiddleware, type WebhookEvent } from "malipopay";
 
 const app = express();
 
-// The webhook route MUST use raw body parsing, not express.json().
-// The middleware handles this internally, so just skip express.json()
-// for this route.
-
+// Do not put express.json() in front of this route: the signature is over the
+// exact bytes that arrived.
 app.post(
   "/webhooks/malipopay",
   webhookMiddleware({ secret: process.env.MALIPOPAY_WEBHOOK_SECRET! }),
   (req, res) => {
     const event = req.malipopayEvent!;
+    console.log(`Received ${event.event} for ${event.reference}`);
 
-    console.log(`Received event: ${event.type}`);
-    console.log(`Reference: ${event.reference}`);
-    console.log(`Data:`, event.data);
-
-    // Respond 200 immediately -- do heavy processing asynchronously
+    // Answer first, then do the heavy work.
     res.json({ received: true });
-
-    // Process the event in the background
     processEvent(event).catch(console.error);
   }
 );
 
-async function processEvent(event: { type: string; data: Record<string, unknown>; reference?: string }) {
-  switch (event.type) {
-    case "payment.completed":
-      await db.orders.updateByReference(event.reference!, { status: "paid" });
+async function processEvent(event: WebhookEvent) {
+  switch (event.event) {
+    case "payment.confirmed":
+      // PARTIAL means that part of the amount is still to come.
+      if (event.status !== "PARTIAL") {
+        await db.orders.update(event.customerReference, { status: "paid", amount: event.amount });
+      }
       break;
     case "payment.failed":
-      await db.orders.updateByReference(event.reference!, { status: "failed" });
+      await db.orders.update(event.customerReference, { status: "failed", reason: event.message });
       break;
-    case "invoice.paid":
-      await db.invoices.markPaid(event.data.invoiceId as string);
+    case "payment.refunded":
+      await db.orders.update(event.customerReference, { status: "refunded" });
       break;
+    default:
+      console.log(`Nothing to do for ${event.event}`);
   }
 }
 
@@ -117,7 +115,7 @@ const server = createServer(async (req, res) => {
       res.end(JSON.stringify({ received: true }));
 
       // 5. Process asynchronously
-      console.log(`Event: ${event.type}, Reference: ${event.reference}`);
+      console.log(`Event: ${event.event}, Reference: ${event.reference}`);
     } catch (err) {
       console.error("Webhook verification failed:", err);
       res.writeHead(400);
@@ -134,102 +132,81 @@ server.listen(3000);
 
 ## Event Types
 
-Malipopay sends the following event types:
+The name is in `event`:
 
-| Event Type                 | Trigger                                       |
-| -------------------------- | --------------------------------------------- |
-| `payment.completed`        | A payment (collection or disbursement) succeeds |
-| `payment.failed`           | A payment fails (timeout, rejected, insufficient funds) |
-| `collection.completed`     | A mobile money collection succeeds             |
-| `collection.failed`        | A mobile money collection fails                |
-| `disbursement.completed`   | A disbursement to mobile/bank succeeds         |
-| `disbursement.failed`      | A disbursement fails                           |
-| `invoice.paid`             | An invoice is fully paid                       |
-| `invoice.overdue`          | An invoice passes its due date without payment |
+| Event | When |
+| --- | --- |
+| `payment.confirmed` | Money arrived. `status` is `SUCCESSFUL` or `PAID`, or `PARTIAL` when only part of the amount has arrived |
+| `payment.failed` | A collection failed, was rejected, was cancelled or expired |
+| `payment.refunded` | A collection was refunded or reversed |
+| `payout.approved` | A payout was approved. The money has not arrived yet |
+| `payout.confirmed` | A payout arrived |
+| `payout.failed` | A payout failed |
+| `deposit.received` | You added money to your own wallet at a bank. It belongs to no order |
+| `invoice.created`, `invoice.updated`, `invoice.paid`, `invoice.cancelled` | An invoice changed. The details are in `invoice` |
+| `sms.delivered`, `sms.failed` | An SMS was delivered, or was not |
 
-### Event Payload Structure
+Nothing is sent while a payment is still waiting or being processed.
 
-Every webhook POST body follows this structure:
+### What a message looks like
+
+All fields are at the top level. There is no `data` field.
 
 ```json
 {
-  "type": "payment.completed",
-  "reference": "MPP-abc123def456",
-  "timestamp": "2024-06-15T10:30:00.000Z",
-  "data": {
-    "amount": 45000,
-    "currency": "TZS",
-    "phoneNumber": "255712345678",
-    "status": "COMPLETED",
-    "provider": "MPESA",
-    "description": "Order #5678 - 2x Kilimanjaro T-Shirts"
-  }
+  "timestamp": "20270101091530",
+  "reference": "ML00001",
+  "customerReference": "ORDER-1001",
+  "amount": 45000,
+  "merchantAccountId": "DUKA LA ASHA",
+  "status": "SUCCESSFUL",
+  "type": "CHARGE",
+  "customer": {
+    "firstname": "Asha",
+    "lastname": "Juma",
+    "phoneNumber": "255700000001",
+    "mno": "Vodacom"
+  },
+  "transactionId": "MP270101000001",
+  "payloadSignature": "de2e4295896f7563046781e041bf8b7ecfd8bbc6808f4366d832f43100e77317",
+  "event": "payment.confirmed",
+  "service": "Collection",
+  "message": "The payment was received.",
+  "code": 91000,
+  "channel": "MOBILE",
+  "collections": [
+    {
+      "channel": "MOBILE",
+      "amount": 45000,
+      "provider": "Vodacom"
+    }
+  ]
 }
 ```
 
-## Handling Each Event Type
+| Field | What it is |
+| --- | --- |
+| `event` | What happened. Use this to decide what to do |
+| `reference` | Malipopay's reference for the payment |
+| `customerReference` | Your own reference, when you sent one |
+| `status` | The payment's status |
+| `amount` | What was paid, sent or refunded. `0` when nothing was paid |
+| `type` | The kind of payment, such as `CHARGE` (money in) or `PAYOUT` (money out). It is not the event |
+| `message` | One sentence you can show to a person |
+| `code` | The outcome as a number, the same for every network. `91051` means that the customer cancelled |
+| `channel`, `collections` | Money in only: how it was paid |
 
-```typescript
-app.post(
-  "/webhooks/malipopay",
-  webhookMiddleware({ secret: process.env.MALIPOPAY_WEBHOOK_SECRET! }),
-  (req, res) => {
-    const event = req.malipopayEvent!;
-    res.json({ received: true });
+Before you hand over goods, compare `amount` with what the order costs. A `PARTIAL` payment also sends `payment.confirmed`.
 
-    switch (event.type) {
-      // -- Payment events (covers all payment methods) --
-      case "payment.completed":
-        handlePaymentSuccess(event.reference!, event.data);
-        break;
+### If you used version 1.1.0 or older
 
-      case "payment.failed":
-        handlePaymentFailure(event.reference!, event.data);
-        break;
-
-      // -- Collection-specific events --
-      case "collection.completed":
-        // Customer paid via mobile money
-        creditMerchantAccount(event.reference!, event.data);
-        break;
-
-      case "collection.failed":
-        // Customer did not confirm, or insufficient balance
-        notifyCustomerRetry(event.data.phoneNumber as string, event.reference!);
-        break;
-
-      // -- Disbursement-specific events --
-      case "disbursement.completed":
-        // Salary, refund, or supplier payment landed
-        markDisbursementComplete(event.reference!);
-        break;
-
-      case "disbursement.failed":
-        // Recipient number invalid, network issue, etc.
-        queueDisbursementRetry(event.reference!);
-        break;
-
-      // -- Invoice events --
-      case "invoice.paid":
-        closeInvoice(event.data.invoiceId as string);
-        break;
-
-      case "invoice.overdue":
-        sendPaymentReminder(event.data.invoiceId as string);
-        break;
-
-      default:
-        console.log(`Unhandled event type: ${event.type}`);
-    }
-  }
-);
-```
+The old guide told you to read `event.type` and `event.data`, and to look for names such as `payment.completed`. Malipopay never sent those, so that code never saw a payment. Read `event.event` instead, and take `reference`, `amount` and `status` from the event itself.
 
 ## Best Practices
 
 ### Respond 200 Immediately
 
-Malipopay expects a `200` response within 15 seconds. If your endpoint does not respond in time, the delivery is considered failed and will be retried. Do your heavy processing (database writes, emails, downstream API calls) **after** sending the response.
+Malipopay waits 30 seconds for a `2xx` answer. Without one, it sends the same message again, up to 5 times in all: after 1 minute, 5 minutes, 15 minutes and 1 hour. Do your heavy processing (database writes, emails, downstream API calls) **after** sending the response.
 
 ```typescript
 // Good: respond first, process later
@@ -237,39 +214,30 @@ res.json({ received: true });
 processEvent(event).catch(console.error);
 
 // Bad: process first, then respond
-await processEvent(event);  // If this takes >15s, Malipopay retries
+await processEvent(event);  // If this takes more than 30s, Malipopay sends it again
 res.json({ received: true });
 ```
 
-### Idempotency
+### Handle the Same Message Twice
 
-Malipopay may deliver the same event more than once (due to retries, network issues, etc.). Use the `reference` field as an idempotency key to avoid processing the same payment twice.
+The same message can arrive more than once. Look at what you already stored before you act. Use `reference`, `event` and `amount` together: one payment can be paid in parts, or confirmed and refunded later, and every message carries the same reference.
 
 ```typescript
-async function handlePaymentSuccess(reference: string, data: Record<string, unknown>) {
-  // Check if we already processed this event
-  const existing = await db.orders.findByReference(reference);
-  if (existing?.status === "paid") {
-    console.log(`Already processed ${reference}, skipping`);
-    return;
-  }
+async function handleOnce(event: WebhookEvent) {
+  const key = `${event.reference}:${event.event}:${event.amount}`;
+  if (await db.webhooks.exists(key)) return; // already done
 
-  await db.orders.update(reference, {
-    status: "paid",
-    paidAt: new Date(),
-    amount: data.amount,
-  });
-
-  await sendReceiptEmail(existing!.customerEmail, reference);
+  await db.webhooks.save(key);
+  await processEvent(event);
 }
 ```
 
 ### Log Everything
 
-Log the raw event type and reference for every webhook you receive. This makes debugging payment issues much easier:
+Log the event name and reference for every webhook you receive. This makes debugging payment issues much easier:
 
 ```typescript
-console.log(`[webhook] ${event.type} ref=${event.reference} ts=${event.timestamp}`);
+console.log(`[webhook] ${event.event} ref=${event.reference} ts=${event.timestamp}`);
 ```
 
 ### Always Verify Signatures
@@ -278,7 +246,7 @@ Never skip signature verification, even in development. The `webhookMiddleware` 
 
 ### Handle Unknown Event Types Gracefully
 
-New event types may be added in the future. Always include a `default` case in your switch statement that logs the event without crashing.
+New events may be added. The SDK hands them to you with their name in `event`, also when this version does not know them. Always include a `default` case in your switch statement that logs the event without crashing.
 
 ## Testing Webhooks Locally
 

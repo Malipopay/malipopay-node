@@ -27,12 +27,9 @@ export interface TransactionSearchResult {
   };
 }
 
+/** A text search only. To filter by date or type, use `transactions.paginate`. */
 export interface TransactionSearchParams {
-  query?: string;
-  type?: TransactionType;
-  status?: TransactionStatus;
-  from?: string;
-  to?: string;
+  query: string;
   page?: number;
   limit?: number;
 }

@@ -17,7 +17,7 @@ const client = new Malipopay(apiKey, options?);
 | `apiKey`        | `string`                     | *(required)*   | Your Malipopay API key (passed as 1st argument) |
 | `environment`   | `"production"` \| `"uat"`    | `"production"` | Which Malipopay environment to connect to       |
 | `baseUrl`       | `string`                     | *(auto)*       | Custom base URL (overrides environment)         |
-| `timeout`       | `number`                     | `30000`        | Request timeout in milliseconds                 |
+| `timeout`       | `number`                     | 30000 for reads, 65000 for the rest | How long to wait for an answer, in milliseconds |
 | `retries`       | `number`                     | `2`            | How often a read is repeated. Payments are always sent once |
 | `webhookSecret` | `string`                     | `undefined`    | Secret for webhook signature verification       |
 
@@ -80,16 +80,22 @@ In most cases you should use `environment` instead of `baseUrl`.
 
 ## timeout
 
-Maximum time in milliseconds to wait for a response from the API. If a request takes longer, it throws a `ConnectionError`.
+How long to wait for an answer, in milliseconds. Leave it out, and the SDK waits:
+
+- **30 seconds for a read**, such as `list`, `get`, `search` and `verify`.
+- **65 seconds for everything that is sent once**: a payment, a payout, a link, an invoice, an SMS. Our server itself gives up after 60 seconds and says so with a `504`. At 65 you still get that answer.
+
+A value you set applies to every call. Do not go under 65000 on the client you use for payments:
 
 ```typescript
-// Increase timeout for slow networks
 const client = new Malipopay(process.env.MALIPOPAY_API_KEY!, {
-  timeout: 60000, // 60 seconds
+  timeout: 90000, // 90 seconds, for reads too
 });
 ```
 
-The default is 30 seconds. Most collections answer within a few seconds, but some take longer, so 60 to 90 seconds is a good choice for payments. The answer only confirms that the prompt was sent, not that the customer paid. A timeout does not cancel the payment: see [Error handling](./error-handling.md#when-a-payment-call-gets-no-clear-answer).
+**A timeout or a `504` on a payment means "not known".** It does not cancel the payment, and the customer may still get the prompt and pay. Read the payment by its reference, and never send it again: see [Error handling](./error-handling.md#when-a-payment-call-gets-no-clear-answer).
+
+An answer in time only confirms that the prompt was sent, not that the customer paid.
 
 ## retries
 

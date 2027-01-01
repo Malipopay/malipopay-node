@@ -1,3 +1,4 @@
+import { withDates, withSkip } from "../filters";
 import type { HttpClient } from "../http";
 import type { PaginatedResponse } from "../types/common";
 import type {
@@ -14,7 +15,7 @@ export class Customers {
   }
 
   async list(params?: CustomerSearchParams): Promise<PaginatedResponse<CustomerResponse>> {
-    return this.http.get("/api/v1/customer", params as Record<string, unknown>);
+    return this.http.get("/api/v1/customer", withSkip(withDates(params)));
   }
 
   async get(id: string): Promise<CustomerResponse> {
@@ -30,7 +31,7 @@ export class Customers {
   }
 
   async search(params: CustomerSearchParams): Promise<PaginatedResponse<CustomerResponse>> {
-    return this.http.get("/api/v1/customer/search", params as Record<string, unknown>);
+    return this.http.get("/api/v1/customer/search", withSkip(withDates(params)));
   }
 
   async verify(phoneNumber: string): Promise<CustomerResponse> {

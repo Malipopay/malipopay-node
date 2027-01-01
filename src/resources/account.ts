@@ -7,6 +7,7 @@ export class Account {
     return this.http.get("/api/v1/account/allTransaction", params);
   }
 
+  /** Does not work yet: the server answers as if "search" were an id. Use `transactions.search`. */
   async searchTransactions(params: Record<string, unknown>): Promise<unknown> {
     return this.http.get("/api/v1/account/transaction/search", params);
   }
@@ -19,6 +20,7 @@ export class Account {
     return this.http.get("/api/v1/account/reconciliation", params);
   }
 
+  /** Does not work yet: the server answers as if "search" were a reference. Use `getReconciliation`. */
   async searchReconciliation(params: Record<string, unknown>): Promise<unknown> {
     return this.http.get("/api/v1/account/reconciliation/search", params);
   }

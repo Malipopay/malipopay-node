@@ -156,18 +156,15 @@ async function scheduleInvoiceReminder(
 ### Post-Collection Confirmation
 
 ```typescript
-// In your webhook handler, send an SMS when a payment completes
-async function onPaymentCompleted(event: WebhookEvent) {
-  const { phoneNumber, amount, description } = event.data as {
-    phoneNumber: string;
-    amount: number;
-    description: string;
-  };
+// Call this from your webhook handler
+async function onPaymentConfirmed(event: WebhookEvent) {
+  const phoneNumber = event.customer?.phoneNumber;
+  if (event.event !== "payment.confirmed" || !phoneNumber) return;
 
   await client.sms.send({
     sender: "MYSHOP",
     phoneNumber,
-    message: `Confirmed: TZS ${amount.toLocaleString()} received for "${description}". Ref: ${event.reference}. Thank you!`,
+    message: `Confirmed: TZS ${event.amount.toLocaleString()} received. Ref: ${event.reference}. Thank you!`,
   });
 }
 ```

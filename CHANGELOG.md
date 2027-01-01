@@ -8,16 +8,32 @@
 - `retries` no longer applies to payments; nothing to remove from your code. It sets how often a read is repeated, and nothing else. Our old examples showed it on clients that take payments, where every repeat could be a second payment.
 - When a payment call gets no answer, the error now says that the payment may exist and that you should check its status by reference before trying again. The error is still a `ConnectionError`.
 
+- **A payment waits 65 seconds for an answer, and a read 30.** Our server gives up after 60 seconds, so 30 was too short to hear what happened to a payment. A `timeout` you set yourself still applies to every call.
+
 ### Fixed
 
+- **Webhooks: the event's name is in `event`, and every field is at the top level.** The types and the guide described a message that Malipopay never sent, with the name in `type`, the details in `data`, and names such as `payment.completed`. Code written from that guide never saw a payment. Use `event.event`, `event.reference`, `event.amount` and `event.status`. The names are `payment.confirmed`, `payment.failed`, `payment.refunded`, `payout.approved`, `payout.confirmed`, `payout.failed` and a few more in the [guide](docs/webhooks.md#event-types). An event this version does not know is handed to you too. The signature check has not changed.
+- `webhookMiddleware` works after `express.raw()`. Our own README showed them together, and the request then never got an answer.
+- **The SMS calls work.** They went to an address the server does not have, so every one of them failed.
+- **Date filters work.** Lists and searches sent `from` and `to`, which the server ignored, so a list for one month held every month, and totals made from it were wrong. They now send `dateFrom` and `dateTo`. You can use either name.
+- **`page` works.** The server starts a list at a row number and does not look at `page`, so page 2 was page 1 again. The SDK now works out the row.
 - **The types match what the calls return.** They said `{ success, data }`, but a call hands you the payment itself, so `payment.reference` from our own guide did not compile. Nothing changes when your code runs. If you wrote `payment.data` to satisfy the types, TypeScript now refuses it: use `payment`. Lists and searches give a page, with the payments in `docs`.
 - **The payment statuses are the real ones.** A paid payment is `SUCCESSFUL` or `PAID`. The types and guides said `COMPLETED`, which no payment ever has, so a check for it never saw a paid payment. Look for `COMPLETED` in your code.
 - `require("malipopay")` works. In 1.1.0 it failed with "Cannot find module", because the package pointed to a file it did not contain. `import` worked and still does.
 - TypeScript finds the types with `require` as well as with `import`.
+- `transactions.tariffs` takes the amount, provider, category and network that the server asks for. Without them it always failed.
 
 ### Added
 
 - `payments.search` accepts `customerReference` in its TypeScript types, so you can look a payment up by your own reference.
+
+### Removed from the types
+
+- `query` on `payments.search`, and `status`, `type`, `from` and `to` on `transactions.search`. The server never read them. Search payments by `reference`, `customerReference`, `phone` or `fullName`, and use `transactions.paginate` to filter transactions.
+
+### Not working yet
+
+- `account.searchTransactions` and `account.searchReconciliation`. Use `transactions.search` and `account.getReconciliation`.
 
 ### Guides
 

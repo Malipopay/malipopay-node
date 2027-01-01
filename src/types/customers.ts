@@ -21,7 +21,12 @@ export interface CustomerResponse {
 }
 
 export interface CustomerSearchParams {
+  /** For `search`. A list does not read it. */
   query?: string;
+  phoneNumber?: string;
+  email?: string;
+  dateFrom?: string;
+  dateTo?: string;
   page?: number;
   limit?: number;
 }

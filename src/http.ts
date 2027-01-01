@@ -13,12 +13,19 @@ import {
 export interface HttpClientConfig {
   baseUrl: string;
   apiKey: string;
-  timeout: number;
+  /** For every call. Left out: 30 s for a read, 65 s for the rest. */
+  timeout?: number;
   /** For reads only. Everything else is sent once. */
   retries?: number;
 }
 
 const DEFAULT_READ_RETRIES = 2;
+const DEFAULT_READ_TIMEOUT = 30_000;
+/**
+ * The server gives up after 60 seconds and says so with a 504. Waiting a little
+ * longer gets that answer, instead of both sides giving up at the same moment.
+ */
+const DEFAULT_SEND_TIMEOUT = 65_000;
 
 /**
  * Whether a request only reads, so that sending it again changes nothing.
@@ -96,11 +103,9 @@ export class HttpClient {
     attempt = 0
   ): Promise<T> {
     const retries = this.retriesFor(init.method, url);
+    const timeout = this.timeoutFor(init.method, url);
     const controller = new AbortController();
-    const timeoutId = setTimeout(
-      () => controller.abort(),
-      this.config.timeout
-    );
+    const timeoutId = setTimeout(() => controller.abort(), timeout);
 
     try {
       const response = await fetch(url, {
@@ -149,7 +154,7 @@ export class HttpClient {
           return this.request<T>(url, init, attempt + 1);
         }
         throw new ConnectionError(
-          `Request timed out after ${this.config.timeout}ms${unansweredAdvice(init.method, url)}`
+          `Request timed out after ${timeout}ms${unansweredAdvice(init.method, url)}`
         );
       }
 
@@ -198,6 +203,10 @@ export class HttpClient {
    */
   private retriesFor(method: string | undefined, url: string): number {
     return isRead(method, url) ? this.config.retries ?? DEFAULT_READ_RETRIES : 0;
+  }
+
+  private timeoutFor(method: string | undefined, url: string): number {
+    return this.config.timeout ?? (isRead(method, url) ? DEFAULT_READ_TIMEOUT : DEFAULT_SEND_TIMEOUT);
   }
 
   private isRetryable(status: number): boolean {

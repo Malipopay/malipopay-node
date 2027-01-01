@@ -30,7 +30,7 @@ console.log(payment.reference); // "PAY-abc123"
 ```typescript
 const client = new Malipopay("your-api-key", {
   environment: "uat",        // "production" (default) or "uat"
-  timeout: 30000,            // Request timeout in ms (default: 30000)
+  timeout: 65000,            // For every call, in ms. Default: 30000 for reads, 65000 for payments
   webhookSecret: "whsec_...", // For webhook signature verification
 });
 ```
@@ -62,8 +62,8 @@ const status = await client.payments.verify("PAY-abc123");
 // Search payments
 const results = await client.payments.search({
   status: "SUCCESSFUL",
-  from: "2026-01-01",
-  to: "2026-03-31",
+  dateFrom: "2026-01-01",
+  dateTo: "2026-03-31", // included
 });
 
 // Create payment link
@@ -129,7 +129,8 @@ const product = await client.products.create({
 ```typescript
 const transactions = await client.transactions.list();
 const tx = await client.transactions.get("tx-id");
-const search = await client.transactions.search({ status: "COMPLETED" });
+const found = await client.transactions.search({ query: "ML00001" }); // text only
+const march = await client.transactions.paginate({ dateFrom: "2026-03-01", dateTo: "2026-03-31" });
 ```
 
 ### Account
@@ -138,6 +139,8 @@ const search = await client.transactions.search({ status: "COMPLETED" });
 const balance = await client.account.transactions();
 const reconciliation = await client.account.reconciliation();
 ```
+
+The account calls take no filters: they return the whole report. `account.searchTransactions` and `account.searchReconciliation` do not work yet. Use `transactions.search` and `account.getReconciliation(reference)` instead.
 
 ### SMS
 
@@ -177,15 +180,15 @@ const client = new Malipopay("your-api-key", {
 // Verify and parse webhook
 const event = client.webhooks.constructEvent(
   rawBody,                              // request body as string or Buffer
-  req.headers["x-malipopay-signature"], // signature header
+  req.headers["x-malipopay-signature"] as string, // signature header
 );
 
-switch (event.type) {
-  case "payment.completed":
-    console.log("Payment completed:", event.data);
+switch (event.event) {
+  case "payment.confirmed":
+    console.log("Paid:", event.reference, event.amount, event.status);
     break;
   case "payment.failed":
-    console.log("Payment failed:", event.data);
+    console.log("Not paid:", event.reference, event.message);
     break;
 }
 ```
@@ -200,11 +203,10 @@ const app = express();
 
 app.post(
   "/webhooks",
-  express.raw({ type: "application/json" }),
   webhookMiddleware({ secret: "whsec_your_secret" }),
   (req, res) => {
-    const event = req.malipopayEvent;
-    console.log("Event:", event.type);
+    const event = req.malipopayEvent!;
+    console.log("Event:", event.event, event.reference);
     res.json({ received: true });
   }
 );

@@ -1,3 +1,4 @@
+import { withDates, withSkip } from "../filters";
 import type { HttpClient } from "../http";
 import type { PaginatedResponse } from "../types/common";
 import type {
@@ -41,11 +42,11 @@ export class Payments {
   }
 
   async list(params?: PaymentSearchParams): Promise<PaginatedResponse<PaymentResponse>> {
-    return this.http.get("/api/v1/payment", params as Record<string, unknown>);
+    return this.http.get("/api/v1/payment", withSkip(withDates(params)));
   }
 
   async search(params: PaymentSearchParams): Promise<PaginatedResponse<PaymentResponse>> {
-    return this.http.get("/api/v1/payment/search", params as Record<string, unknown>);
+    return this.http.get("/api/v1/payment/search", withSkip(withDates(params)));
   }
 
   async approve(params: ApprovePaymentParams): Promise<unknown> {

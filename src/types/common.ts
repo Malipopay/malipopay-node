@@ -2,7 +2,11 @@ export interface MalipopayConfig {
   apiKey: string;
   environment?: "production" | "uat";
   baseUrl?: string;
-  /** Milliseconds to wait for an answer. Default 30000. */
+  /**
+   * Milliseconds to wait for an answer. Default: 30000 for a read, and 65000
+   * for a payment and every other call that creates, sends or changes something.
+   * A value you set here applies to both.
+   */
   timeout?: number;
   /**
    * How often a read is repeated after a 429, a 5xx or a timeout. Default 2.

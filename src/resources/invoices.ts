@@ -1,3 +1,4 @@
+import { withSkip } from "../filters";
 import type { HttpClient } from "../http";
 import type { PaginatedResponse } from "../types/common";
 import type {
@@ -16,7 +17,7 @@ export class Invoices {
   }
 
   async list(params?: Record<string, unknown>): Promise<PaginatedResponse<InvoiceResponse>> {
-    return this.http.get("/api/v1/invoice", params);
+    return this.http.get("/api/v1/invoice", withSkip(params));
   }
 
   async get(id: string): Promise<InvoiceResponse> {

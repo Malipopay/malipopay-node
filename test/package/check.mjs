@@ -86,6 +86,61 @@ new Malipopay("k", { retries: "many" });
     ["import, bundler", "module", "esnext", "bundler"],
     ["older tools, node10", "commonjs", "commonjs", "node10"],
   ];
+  // The guides' webhook examples, run as they are on a signed message of the
+  // shape Malipopay sends. Each must answer 200, log the payment's reference,
+  // and refuse the same message once it is changed.
+  const ts = createRequire(join(root, "package.json"))("typescript");
+  const message = readFileSync(join(root, "test/fixtures/webhooks.jsonl"), "utf8").split("\n")[0];
+  mkdirSync(join(dir, "node_modules/express"), { recursive: true });
+  writeFileSync(join(dir, "node_modules/express/index.js"), `
+const http = require("node:http");
+module.exports = () => {
+  const routes = {};
+  return {
+    post: (path, ...handlers) => { routes[path] = handlers; },
+    listen: (port) => http.createServer((req, res) => {
+      res.json = (body) => res.end(JSON.stringify(body));
+      const run = ([next, ...rest]) => next(req, res, () => run(rest));
+      run(routes[req.url]);
+    }).listen(port),
+  };
+};`);
+  const examples = ["README.md", "docs/webhooks.md"]
+    .flatMap((file) => [...readFileSync(join(root, file), "utf8").matchAll(/```typescript\n([\s\S]*?)```/g)].map(([, code]) => [file, code]))
+    .filter(([, code]) => /constructEvent|webhookMiddleware\(/.test(code))
+    .concat([["examples/webhook-handler.ts", readFileSync(join(root, "examples/webhook-handler.ts"), "utf8")]]);
+  if (examples.length !== 5) throw new Error(`${examples.length} webhook examples found, not 5: has the guides' layout changed?`);
+  examples.forEach(([file, code], i) =>
+    check(`webhook example ${i + 1} runs: ${file}`, () => {
+      const js = ts.transpileModule(code, { compilerOptions: { module: "commonjs", target: "es2022", esModuleInterop: true } }).outputText;
+      // The first README example is the middle of a handler: give it its request.
+      const whole = /listen\(/.test(code) ? js : /app\.post\(/.test(code) ? `${js}\napp.listen(3000);` : `
+require("node:http").createServer(async (req, res) => {
+  const chunks = []; for await (const c of req) chunks.push(c); const rawBody = Buffer.concat(chunks);
+  try { ${js}; res.end(); } catch (e) { res.statusCode = 400; res.end(); }
+}).listen(3000);`;
+      writeFileSync(join(dir, `webhook-${i}.cjs`), `
+process.env.MALIPOPAY_API_KEY = "k"; process.env.MALIPOPAY_WEBHOOK_SECRET = "whsec_your_secret";
+const db = { orders: { update: async () => {} } };
+const http = require("node:http"), listen = http.Server.prototype.listen;
+let port; http.Server.prototype.listen = function () { return listen.call(this, 0, () => { port = this.address().port; }); };
+const said = []; console.log = (...a) => said.push(a.join(" ")); console.error = () => {};
+${whole}
+setTimeout(async () => {
+  const { Webhooks } = require("malipopay");
+  const body = ${JSON.stringify(message)};
+  const secret = ${JSON.stringify(/whsec_\w+/.exec(code)?.[0] ?? "whsec_your_secret")};
+  const headers = { "X-Malipopay-Signature": Webhooks.sign(body, secret) };
+  const post = (body) => fetch("http://127.0.0.1:" + port + "${/"(\/webhooks[^"]*)"/.exec(code)?.[1] ?? "/"}", { method: "POST", body, headers, signal: AbortSignal.timeout(3000) }).then((r) => r.status);
+  const good = await post(body), changed = await post(body.replace("45000", "45001"));
+  if (good !== 200 || changed !== 400 || said.length !== 1 || !/ML00001/.test(said[0]))
+    { process.stderr.write("error: " + JSON.stringify({ good, changed, said })); process.exit(1); }
+  process.exit(0);
+}, 200);
+`);
+      run("node", [join(dir, `webhook-${i}.cjs`)]);
+    })
+  );
   types.forEach(([name, type, module, moduleResolution], i) => {
     const sub = join(dir, `types-${i}`);
     mkdirSync(sub);
