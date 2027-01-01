@@ -130,7 +130,7 @@ for (const payment of january.docs) console.log(payment.reference, payment.statu
 
 ## Calls that need a dashboard sign-in
 
-These calls are in the SDK, but the server answers an API key with an error. They need a dashboard sign-in and are not open to API keys yet. Use the [dashboard](https://pay.malipopay.co.tz) for now.
+These calls are in the SDK, but the server answers an API key with an error. They need a dashboard sign-in and are not open to API keys yet. Use the [dashboard](https://app.malipopay.co.tz) for now.
 
 | Call | What it does |
 | --- | --- |
