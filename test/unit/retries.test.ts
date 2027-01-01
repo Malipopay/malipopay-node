@@ -67,7 +67,7 @@ const sendsOnce: Array<[string, (c: Malipopay) => Promise<unknown>]> = [
   ["sms.send", (c) => c.sms.send({} as never)],
 ];
 
-describe("automatic retries when the merchant did not set any", () => {
+describe("automatic retries", () => {
   describe.each(sendsOnce)("%s is sent once", (_name, call) => {
     it.each<Answer>([500, 502, 503, 429, "never", "hang-up"])("on %s", async (what) => {
       answer = what;
@@ -93,11 +93,14 @@ describe("automatic retries when the merchant did not set any", () => {
   }, 10_000);
 });
 
-describe("automatic retries when the merchant set them", () => {
-  it("retries: 1 repeats a collection once, as asked", async () => {
-    answer = 502;
-    await failure(client({ retries: 1 }).payments.collect(params));
-    expect(seen).toHaveLength(2);
+// Our own guides once advised retries: 2, 3 and 4 for payments.
+describe("the merchant's retries setting", () => {
+  describe.each(sendsOnce)("does not make %s repeat", (_name, call) => {
+    it.each<Answer>([502, 429, "never", "hang-up"])("on %s", async (what) => {
+      answer = what;
+      await failure(call(client({ retries: 3 })));
+      expect(seen).toHaveLength(1);
+    });
   });
 
   it("retries: 1 repeats a read once", async () => {

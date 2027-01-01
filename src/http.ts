@@ -14,7 +14,7 @@ export interface HttpClientConfig {
   baseUrl: string;
   apiKey: string;
   timeout: number;
-  /** What the merchant asked for. Left out: reads repeat, everything else is sent once. */
+  /** For reads only. Everything else is sent once. */
   retries?: number;
 }
 
@@ -197,7 +197,7 @@ export class HttpClient {
    * adds refused requests. On payments.retry it means a prompt is already out.
    */
   private retriesFor(method: string | undefined, url: string): number {
-    return this.config.retries ?? (isRead(method, url) ? DEFAULT_READ_RETRIES : 0);
+    return isRead(method, url) ? this.config.retries ?? DEFAULT_READ_RETRIES : 0;
   }
 
   private isRetryable(status: number): boolean {

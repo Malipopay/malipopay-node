@@ -35,7 +35,7 @@ const client = new Malipopay("your-api-key", {
 });
 ```
 
-Leave `retries` out. Reads (lists, searches, status checks) are then repeated twice by themselves after a 429, a 5xx or a timeout, and a payment is always sent once. If you set `retries`, it applies to payments too. See [Configuration](docs/configuration.md#retries).
+Reads (lists, searches, status checks) are repeated twice by themselves after a 429, a 5xx or a timeout, and a payment is always sent once, whatever you set. `retries` changes the number for reads only. See [Configuration](docs/configuration.md#retries).
 
 ## Usage
 

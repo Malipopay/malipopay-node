@@ -135,7 +135,7 @@ For a payout, look at its status before you approve or send it again.
 
 ## What the SDK Repeats by Itself
 
-Reads are repeated up to 2 times after a `429`, a `5xx` or a timeout. Calls that create, send or change something are sent once, unless you set [`retries`](./configuration.md#retries).
+Reads are repeated up to 2 times after a `429`, a `5xx` or a timeout. Calls that create, send or change something are always sent once. [`retries`](./configuration.md#retries) changes the number for reads only.
 
 ### Rate Limits
 
