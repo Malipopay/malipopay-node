@@ -174,7 +174,6 @@ All request and response types are exported from the package:
 ```typescript
 import type {
   MalipopayConfig,
-  ApiResponse,
   PaginatedResponse,
   CollectionParams,
   DisbursementParams,

@@ -38,10 +38,10 @@ const payment = await client.payments.collect({
 });
 
 console.log(payment.reference); // "MPP-abc123..."
-console.log(payment.status);    // "PENDING" -- waiting for customer to confirm
+console.log(payment.status);    // "PROCESSING": waiting for the customer to confirm
 ```
 
-After this call returns, the customer sees a USSD prompt on their phone. The payment transitions to `COMPLETED` or `FAILED` depending on their action.
+After this call returns, the customer sees a USSD prompt on their phone. The payment then becomes `SUCCESSFUL` or `FAILED`, depending on their action.
 
 ### Collection with a Custom Reference
 
@@ -75,7 +75,7 @@ console.log(payout.status);    // "PENDING"
 
 ## Payment Verification
 
-After initiating a collection, the payment starts in `PENDING` status. You should verify the payment to check its final state. There are two approaches:
+After initiating a collection, the payment is still open. You should verify the payment to check its final state. There are two approaches:
 
 ### Approach 1: Poll for Status
 
@@ -87,20 +87,21 @@ async function waitForPayment(client: Malipopay, reference: string): Promise<Pay
   for (let i = 0; i < maxAttempts; i++) {
     const result = await client.payments.verify(reference);
 
-    if (result.status === "COMPLETED") {
+    if (result.status === "SUCCESSFUL" || result.status === "PAID") {
       console.log("Payment successful!");
       return result;
     }
 
-    if (result.status === "FAILED" || result.status === "CANCELLED") {
+    if (["FAILED", "REJECTED", "CUSTOMER_REJECTED", "CANCELLED", "EXPIRED"].includes(result.status)) {
       throw new Error(`Payment ${result.status}: ${reference}`);
     }
 
-    // Still pending -- wait and try again
+    // Still open: wait and look again
     await new Promise((resolve) => setTimeout(resolve, delayMs));
   }
 
-  throw new Error("Payment verification timed out");
+  // Not an answer: the customer can still pay. Keep checking, do not collect again.
+  throw new Error(`Payment ${reference} is still open`);
 }
 
 // Usage
@@ -222,14 +223,16 @@ await client.payments.retry("MPP-abc123"); // sends a new USSD prompt
 ### List All Payments
 
 ```typescript
-const payments = await client.payments.list();
+const page = await client.payments.list();
+console.log(page.totalDocs); // how many there are
+for (const payment of page.docs) console.log(payment.reference, payment.status);
 ```
 
 ### List with Filters
 
 ```typescript
 const payments = await client.payments.list({
-  status: "COMPLETED",
+  status: "SUCCESSFUL",
   from: "2024-01-01",
   to: "2024-01-31",
   page: 1,
@@ -242,7 +245,7 @@ const payments = await client.payments.list({
 ```typescript
 const results = await client.payments.search({
   query: "INV-2024",  // Search by reference, description, etc.
-  status: "COMPLETED",
+  status: "SUCCESSFUL",
 });
 ```
 
@@ -269,13 +272,16 @@ const report = await client.payments.report({
 
 ## Payment Statuses
 
-| Status      | Meaning                                                    |
-| ----------- | ---------------------------------------------------------- |
-| `PENDING`   | Payment initiated, waiting for customer action or provider |
-| `COMPLETED` | Payment successful, funds settled                          |
-| `FAILED`    | Payment failed (timeout, insufficient funds, rejected)     |
-| `REVERSED`  | Payment was reversed after completion                      |
-| `CANCELLED` | Payment was cancelled before completion                    |
+| Status | Meaning |
+| ------ | ------- |
+| `SUCCESSFUL`, `PAID` | The money arrived |
+| `PARTIAL` | Part of the amount arrived, the rest can still be paid |
+| `PENDING`, `PROCESSING`, `PROCESSED`, `APPROVED` | Still open: the customer can still pay, or the payout is on its way |
+| `AWAITING_APPROVAL` | Waiting for someone in your business to approve it |
+| `SUSPENDED` | Paused by your business |
+| `FAILED`, `REJECTED`, `CUSTOMER_REJECTED`, `CANCELLED`, `EXPIRED` | Closed without payment |
+
+Treat a status you do not know as still open, and do not collect again because of it.
 
 ## Common Patterns
 
@@ -324,7 +330,8 @@ async function payEmployees(payroll: Array<{ name: string; phone: string; amount
       });
       results.push({ name: employee.name, reference: payout.reference, status: "initiated" });
     } catch (error) {
-      results.push({ name: employee.name, error: error.message, status: "failed" });
+      // A lost answer can still be a payout that went out: check it before paying again.
+      results.push({ name: employee.name, error: String(error), status: "check first" });
     }
   }
 

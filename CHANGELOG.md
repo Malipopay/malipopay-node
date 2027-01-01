@@ -10,6 +10,8 @@
 
 ### Fixed
 
+- **The types match what the calls return.** They said `{ success, data }`, but a call hands you the payment itself, so `payment.reference` from our own guide did not compile. Nothing changes when your code runs. If you wrote `payment.data` to satisfy the types, TypeScript now refuses it: use `payment`. Lists and searches give a page, with the payments in `docs`.
+- **The payment statuses are the real ones.** A paid payment is `SUCCESSFUL` or `PAID`. The types and guides said `COMPLETED`, which no payment ever has, so a check for it never saw a paid payment. Look for `COMPLETED` in your code.
 - `require("malipopay")` works. In 1.1.0 it failed with "Cannot find module", because the package pointed to a file it did not contain. `import` worked and still does.
 - TypeScript finds the types with `require` as well as with `import`.
 

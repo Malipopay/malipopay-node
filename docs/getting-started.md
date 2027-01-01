@@ -87,7 +87,7 @@ const params: CollectionParams = {
   phoneNumber: "255754321000",
 };
 
-const result: ApiResponse<PaymentResponse> = await client.payments.collect(params);
+const result: PaymentResponse = await client.payments.collect(params);
 ```
 
 **JavaScript (CommonJS):**

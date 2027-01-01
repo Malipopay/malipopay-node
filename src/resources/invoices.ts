@@ -1,48 +1,49 @@
 import type { HttpClient } from "../http";
-import type { ApiResponse } from "../types/common";
+import type { PaginatedResponse } from "../types/common";
 import type {
   CreateInvoiceParams,
   RecordPaymentParams,
   ApproveDraftParams,
   InvoiceResponse,
+  NextInvoiceNo,
 } from "../types/invoices";
 
 export class Invoices {
   constructor(private readonly http: HttpClient) {}
 
-  async create(params: CreateInvoiceParams): Promise<ApiResponse<InvoiceResponse>> {
+  async create(params: CreateInvoiceParams): Promise<InvoiceResponse> {
     return this.http.post("/api/v1/invoice", params);
   }
 
-  async list(params?: Record<string, unknown>): Promise<ApiResponse<InvoiceResponse[]>> {
+  async list(params?: Record<string, unknown>): Promise<PaginatedResponse<InvoiceResponse>> {
     return this.http.get("/api/v1/invoice", params);
   }
 
-  async get(id: string): Promise<ApiResponse<InvoiceResponse>> {
+  async get(id: string): Promise<InvoiceResponse> {
     return this.http.get(`/api/v1/invoice/${encodeURIComponent(id)}`);
   }
 
-  async getByNumber(invoiceNo: string): Promise<ApiResponse<InvoiceResponse>> {
+  async getByNumber(invoiceNo: string): Promise<InvoiceResponse | null> {
     return this.http.get(`/api/v1/invoice/invoice/${encodeURIComponent(invoiceNo)}`);
   }
 
-  async update(id: string, params: Partial<CreateInvoiceParams>): Promise<ApiResponse<InvoiceResponse>> {
+  async update(id: string, params: Partial<CreateInvoiceParams>): Promise<InvoiceResponse> {
     return this.http.put(`/api/v1/invoice/${encodeURIComponent(id)}`, params);
   }
 
-  async recordPayment(params: RecordPaymentParams): Promise<ApiResponse<unknown>> {
+  async recordPayment(params: RecordPaymentParams): Promise<unknown> {
     return this.http.post("/api/v1/invoice/record-payment", params);
   }
 
-  async approveDraft(params: ApproveDraftParams): Promise<ApiResponse<unknown>> {
+  async approveDraft(params: ApproveDraftParams): Promise<unknown> {
     return this.http.post("/api/v1/invoice/approve-draft", params);
   }
 
-  async nextInvoiceNo(): Promise<ApiResponse<string>> {
+  async nextInvoiceNo(): Promise<NextInvoiceNo> {
     return this.http.get("/api/v1/invoice/next-invoice-no");
   }
 
-  async dashboard(): Promise<ApiResponse<unknown>> {
+  async dashboard(): Promise<unknown> {
     return this.http.get("/api/v1/invoice/dashboard");
   }
 }

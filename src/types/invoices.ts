@@ -32,6 +32,11 @@ export interface ApproveDraftParams {
   invoiceId: string;
 }
 
+export interface NextInvoiceNo {
+  last_invoice_no: string | null;
+  next_invoice_no: string;
+}
+
 export interface InvoiceResponse {
   _id: string;
   reference: string;

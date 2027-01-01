@@ -118,8 +118,11 @@ try {
   if (error instanceof ConnectionError || error instanceof ApiError) {
     // No clear answer. Look before sending again.
     const found = await client.payments.search({ customerReference: reference });
-    // A payment is there: follow its status. Do not collect again.
-    // Nothing is there: wait a minute, look once more, then send it again.
+    if (found.docs.length > 0) {
+      // A payment is there: follow its status. Do not collect again.
+    } else {
+      // Nothing is there: wait a minute, look once more, then send it again.
+    }
   } else {
     throw error;
   }

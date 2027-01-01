@@ -5,7 +5,7 @@
 //
 // Run after `npm run build`:  npm run test:package
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -20,6 +20,20 @@ let failed = 0;
 const run = (file, args, cwd = dir) =>
   execFileSync(file, args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
 
+// The guides' own payment examples, word for word. Each goes in a function, so
+// a name used in two examples does not clash and CommonJS accepts their await.
+const errors = ["MalipopayError", "AuthenticationError", "PermissionError", "NotFoundError", "ValidationError", "RateLimitError", "ApiError", "ConnectionError"];
+const guides = ["README.md", "docs/payments.md", "docs/getting-started.md", "docs/error-handling.md"]
+  .flatMap((file) => [...readFileSync(join(root, file), "utf8").matchAll(/```typescript\n([\s\S]*?)```/g)])
+  .map(([, code]) => code)
+  .filter((code) => /client\.payments\./.test(code) && !/\{ \.\.\. \}|"express"/.test(code))
+  .map((code) => `import { Malipopay, type CollectionParams, type PaymentResponse, ${errors.join(", ")} } from "malipopay";
+${/const client\b/.test(code) ? "" : "declare const client: Malipopay;\n"}declare const db: any; declare const reference: string;
+export async function guide() {
+${code.replace(/^import [\s\S]*?from "malipopay";$/gm, "")}
+}
+`);
+
 const check = (name, fn) => {
   try {
     fn();
@@ -27,8 +41,9 @@ const check = (name, fn) => {
   } catch (err) {
     failed += 1;
     const text = `${err.stdout ?? ""}${err.stderr ?? ""}` || err.message;
-    const line = text.split("\n").find((l) => /error|cannot find/i.test(l)) ?? text;
-    console.log(`FAIL  ${name}\n      ${line.trim()}`);
+    const lines = text.split("\n").filter((l) => /error|cannot find/i.test(l));
+    console.log(`FAIL  ${name}`);
+    for (const line of lines.length ? lines : [text]) console.log(`      ${line.trim().split("/").pop()}`);
   }
 };
 
@@ -46,15 +61,25 @@ try {
     run("node", ["--input-type=module", "-e", `import { Malipopay } from "malipopay"; new Malipopay("k").payments.collect.call;`])
   );
 
-  const source = `import { Malipopay, ConnectionError, type ApiResponse, type PaymentResponse } from "malipopay";
+  const use = `import { Malipopay, ConnectionError, type PaginatedResponse, type PaymentResponse } from "malipopay";
 const client: Malipopay = new Malipopay("k", { retries: 0 });
-export const payment: Promise<ApiResponse<PaymentResponse>> = client.payments.collect({
+export const payment: Promise<PaymentResponse> = client.payments.collect({
   description: "Order 1", amount: 1000, phoneNumber: "255700000000",
 });
+export const found: Promise<PaginatedResponse<PaymentResponse>> = client.payments.search({ customerReference: "ORDER-1" });
 export const isLost = (e: unknown): boolean => e instanceof ConnectionError;
+export const wrong = async () => {
+  // @ts-expect-error a call hands back the payment, not { success, data }
+  (await payment).data;
+  // @ts-expect-error no payment ever has this status
+  (await payment).status === "COMPLETED";
+  // @ts-expect-error null when no payment has this reference
+  (await client.payments.get("X")).reference;
+};
 // @ts-expect-error a wrong option must be refused, or the types resolved to any
 new Malipopay("k", { retries: "many" });
 `;
+  if (guides.length < 15) throw new Error(`only ${guides.length} guide examples found: has the guides' layout changed?`);
   const types = [
     ["require, node16", "commonjs", "node16", "node16"],
     ["import, node16", "module", "node16", "node16"],
@@ -65,12 +90,14 @@ new Malipopay("k", { retries: "many" });
     const sub = join(dir, `types-${i}`);
     mkdirSync(sub);
     writeFileSync(join(sub, "package.json"), JSON.stringify({ type }));
-    writeFileSync(join(sub, "use.ts"), source);
+    writeFileSync(join(sub, "use.ts"), use);
+    guides.forEach((code, n) => writeFileSync(join(sub, `guide-${n}.ts`), code));
     check(`types resolve: ${name}`, () =>
       run(process.execPath, [
         tsc, "--noEmit", "--strict", "--target", "es2022", "--lib", "es2022",
         "--typeRoots", typeRoots, "--types", "node", "--skipLibCheck",
-        "--module", module, "--moduleResolution", moduleResolution, join(sub, "use.ts"),
+        "--module", module, "--moduleResolution", moduleResolution,
+        ...["use.ts", ...guides.map((_, n) => `guide-${n}.ts`)].map((f) => join(sub, f)),
       ])
     );
   });

@@ -1,11 +1,25 @@
 export type PaymentMode = "PAYOUT" | "CHARGE" | "REFUND";
 export type Currency = "TZS" | "USD" | "NGN";
+/**
+ * Paid: SUCCESSFUL or PAID. PARTIAL: part of the amount has arrived.
+ * Not paid and closed: FAILED, REJECTED, CUSTOMER_REJECTED, CANCELLED, EXPIRED.
+ * The others are still open, and can still be paid.
+ */
 export type PaymentStatus =
   | "PENDING"
-  | "COMPLETED"
+  | "PROCESSING"
+  | "PROCESSED"
+  | "AWAITING_APPROVAL"
+  | "APPROVED"
+  | "SUCCESSFUL"
+  | "PAID"
+  | "PARTIAL"
   | "FAILED"
-  | "REVERSED"
-  | "CANCELLED";
+  | "REJECTED"
+  | "CUSTOMER_REJECTED"
+  | "CANCELLED"
+  | "EXPIRED"
+  | "SUSPENDED";
 
 export interface PaymentMethodDetails {
   type: "MOBILE_MONEY" | "BANK" | "CARD" | "USSD";

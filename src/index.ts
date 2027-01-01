@@ -54,6 +54,7 @@ export type {
   RecordPaymentParams,
   ApproveDraftParams,
   InvoiceResponse,
+  NextInvoiceNo,
 } from "./types/invoices";
 
 export type {
@@ -66,6 +67,7 @@ export type {
   TransactionStatus,
   TransactionResponse,
   TransactionSearchParams,
+  TransactionSearchResult,
 } from "./types/transactions";
 
 export type {

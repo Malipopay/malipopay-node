@@ -61,7 +61,7 @@ const status = await client.payments.verify("PAY-abc123");
 
 // Search payments
 const results = await client.payments.search({
-  status: "COMPLETED",
+  status: "SUCCESSFUL",
   from: "2026-01-01",
   to: "2026-03-31",
 });

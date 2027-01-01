@@ -13,6 +13,7 @@ export interface MalipopayConfig {
   webhookSecret?: string;
 }
 
+/** What the server sends. The SDK hands you its `data`, so no call returns this. */
 export interface ApiResponse<T = unknown> {
   success: boolean;
   code: number;

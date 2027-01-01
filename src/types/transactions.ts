@@ -16,6 +16,17 @@ export interface TransactionResponse {
   updatedAt: string;
 }
 
+export interface TransactionSearchResult {
+  transactions: TransactionResponse[];
+  pagination: {
+    currentPage: number;
+    prevPage: number | null;
+    nextPage: number | null;
+    totalDocs: number;
+    totalPages: number;
+  };
+}
+
 export interface TransactionSearchParams {
   query?: string;
   type?: TransactionType;
