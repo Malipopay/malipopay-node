@@ -50,6 +50,7 @@ export type {
 export type {
   InvoiceStatus,
   InvoiceItem,
+  InvoiceCustomer,
   CreateInvoiceParams,
   RecordPaymentParams,
   ApproveDraftParams,
@@ -60,6 +61,7 @@ export type {
 export type {
   CreateProductParams,
   ProductResponse,
+  UpdateProductParams,
 } from "./types/products";
 
 export type {

@@ -1,8 +1,8 @@
 # Invoices
 
-Invoices let you bill customers for goods and services, track payment status, and maintain a complete billing history. Each invoice contains line items, optional tax calculations, and progresses through a clear lifecycle.
+Bill a customer, and record what they pay you.
 
-## Creating an Invoice
+## Make an invoice
 
 ```typescript
 import { Malipopay } from "malipopay";
@@ -10,253 +10,102 @@ import { Malipopay } from "malipopay";
 const client = new Malipopay(process.env.MALIPOPAY_API_KEY!);
 
 const invoice = await client.invoices.create({
-  customer: "64a1b2c3d4e5f6a7b8c9d0e1",  // Customer ID
+  type: "INVOICE",  // leave it out to make a draft
+  customer: {
+    firstname: "Juma",
+    lastname: "Bakari",
+    phoneNumber: "255712345678",
+  },
   items: [
-    {
-      description: "Website Development",
-      quantity: 1,
-      unitPrice: 2000000,   // TZS 2,000,000
-    },
-    {
-      description: "Hosting - 12 months",
-      quantity: 12,
-      unitPrice: 50000,     // TZS 50,000 per month
-    },
+    { name: "Website", description: "Website development", quantity: 1, unit_price: 2000000, tax_code: 1 },
+    { name: "Hosting", description: "Hosting, per month", quantity: 12, unit_price: 50000, tax_code: 1 },
   ],
-  dueDate: "2024-03-15",
-  currency: "TZS",
-  notes: "Payment due within 30 days. Thank you for your business.",
+  due_date: "2027-02-15",
+  notes: "Thank you for your business",
 });
 
-console.log(invoice._id);       // "65b2c3d4..."
-console.log(invoice.reference);  // "INV-0001"
-console.log(invoice.subtotal);   // 2600000
-console.log(invoice.tax);        // 0
-console.log(invoice.total);      // 2600000
-console.log(invoice.status);     // "DRAFT"
+console.log(invoice.invoice_no);
+console.log(invoice.total); // worked out from the lines
+console.log(invoice.amount_due);
 ```
 
-### Invoice Items
+| Field | |
+| --- | --- |
+| `items` | Needed, at least one line |
+| `customer` | `firstname`, `lastname`, `phoneNumber` and, if you like, `email` and `business_name`. Without a phone number it is a walk-in customer |
+| `type` | `INVOICE`, or `DRAFT`, which is what you get without it |
+| `due_date` | Like `2027-02-15`. Without it, an invoice follows your payment terms |
+| `invoice_date`, `notes`, `footer`, `currency` | Optional. The currency is `TZS` unless you say otherwise |
 
-Each item requires:
+Each line:
 
-| Field         | Type     | Description                                    |
-| ------------- | -------- | ---------------------------------------------- |
-| `description` | `string` | What the line item is for                      |
-| `quantity`    | `number` | Number of units                                |
-| `unitPrice`   | `number` | Price per unit in the invoice currency          |
-| `amount`      | `number` | (Optional) Pre-calculated total for this item  |
+| Field | |
+| --- | --- |
+| `name` | Needed. The name of the product or service |
+| `description` | Needed. This is the text on the invoice |
+| `quantity` | Needed, more than zero |
+| `unit_price` | Needed. It includes VAT, unless you add `price_includes_vat` with false |
+| `tax_code` | Needed. The tax class: 1 to 5, for A to E |
+| `item_code` | The number of a product in your catalogue (`product_no`). **Without it, the line is also saved as a new product in your catalogue**, with this name and price |
+| `discount` | Optional, in shillings |
 
-If you omit `amount`, Malipopay calculates it as `quantity * unitPrice`.
+The names are written with `_`: `unit_price`, not `unitPrice`. The server works out the totals and the tax, so you do not send them.
 
-### Tax Calculation
+An invoice above the limit your business has set waits for a second person. Its status is then `AWAITING_APPROVAL`.
 
-Set `taxRate` as a percentage to automatically calculate tax on the invoice:
+## Record a payment
 
-```typescript
-const invoice = await client.invoices.create({
-  customer: "64a1b2c3d4e5f6a7b8c9d0e1",
-  items: [
-    { description: "Consulting Services", quantity: 10, unitPrice: 150000 },
-  ],
-  dueDate: "2024-04-01",
-  currency: "TZS",
-  taxRate: 18,  // 18% VAT
-});
-
-console.log(invoice.subtotal); // 1500000
-console.log(invoice.tax);      // 270000   (18% of 1,500,000)
-console.log(invoice.total);    // 1770000
-```
-
-## Invoice Statuses
-
-Invoices progress through the following lifecycle:
-
-```
-DRAFT --> SENT --> PAID
-  |                 ^
-  |                 |
-  v                 |
-CANCELLED       (payment recorded)
-  
-SENT --> OVERDUE (past due date, unpaid)
-```
-
-| Status      | Meaning                                                |
-| ----------- | ------------------------------------------------------ |
-| `DRAFT`     | Newly created, not yet sent to the customer            |
-| `SENT`      | Approved and sent to the customer, awaiting payment    |
-| `PAID`      | Fully paid                                             |
-| `OVERDUE`   | Past the due date and still unpaid                     |
-| `CANCELLED` | Cancelled, no longer collectible                       |
-
-## Approving a Draft Invoice
-
-New invoices start in `DRAFT` status. Approve them to move to `SENT`:
-
-```typescript
-await client.invoices.approveDraft({
-  invoiceId: "65b2c3d4...",
-});
-```
-
-After approval, the invoice becomes active and counts toward your outstanding receivables.
-
-## Recording Payments Against Invoices
-
-When you receive payment (via Malipopay collection, bank transfer, cash, etc.), record it against the invoice:
+For money that did not come through Malipopay, such as cash or a bank transfer. **A payment on the invoice itself, through its own link or payment number, is recorded without you. Do not record it again.**
 
 ```typescript
 await client.invoices.recordPayment({
-  invoiceId: "65b2c3d4...",
-  amount: 1770000,           // Full payment amount
-  reference: "MPP-abc123",   // Payment reference (optional)
-  method: "MOBILE_MONEY",    // Payment method (optional)
+  invoice_no: "INV-0042",  // or invoice_id
+  amount: 500000,
+  channel: "CASH",
+  reference: "RCPT-001",  // optional
 });
 ```
 
-### Partial Payments
+A part of the amount is fine: the invoice then has `payment_status` `PARTIAL`, and it becomes `PAID` when nothing is left. An amount above what is owed is refused.
 
-You can record partial payments. The invoice remains in `SENT` status until the total amount is covered:
-
-```typescript
-// First partial payment
-await client.invoices.recordPayment({
-  invoiceId: "65b2c3d4...",
-  amount: 1000000,
-  reference: "MPP-first",
-  method: "MOBILE_MONEY",
-});
-
-// Second payment - completes the invoice
-await client.invoices.recordPayment({
-  invoiceId: "65b2c3d4...",
-  amount: 770000,
-  reference: "MPP-second",
-  method: "MOBILE_MONEY",
-});
-// Invoice status is now "PAID"
-```
-
-## Getting the Next Invoice Number
-
-Malipopay auto-generates sequential invoice numbers. Fetch the next available number before creating an invoice if you need it for display purposes:
+## Find invoices
 
 ```typescript
-const nextNo = await client.invoices.nextInvoiceNo();
-console.log(nextNo); // "INV-0043"
-```
+// By the id Malipopay gave it
+const invoice = await client.invoices.get("65b2c3d4e5f6a7b8c9d0e1f2");
 
-## Listing and Retrieving Invoices
+// By invoice number
+const byNumber = await client.invoices.getByNumber("INV-0042");
 
-### List All Invoices
-
-```typescript
-const invoices = await client.invoices.list();
-```
-
-### List with Filters
-
-```typescript
-const overdueInvoices = await client.invoices.list({
-  status: "OVERDUE",
-  page: 1,
+// The paid ones, page 2
+const paid = await client.invoices.list({
+  payment_status: "PAID",
+  page: 2,
   limit: 20,
 });
 ```
 
-### Get by ID
+`list` also filters on `status`, `type` and `invoice_no`.
 
-```typescript
-const invoice = await client.invoices.get("65b2c3d4...");
-```
+| Field | Values |
+| --- | --- |
+| `status` | `CREATED`, `DRAFT`, `AWAITING_APPROVAL`, `APPROVED`, `OPENED`, `VIEWED`, `OVERDUE`, `PAID`, `REJECTED`, `CUSTOMER_REJECTED`, `CANCELLED`, `FAILED` |
+| `payment_status` | `UNPAID`, `PARTIAL`, `PAID` |
 
-### Get by Invoice Number
+To hear it when an invoice is paid, use the `invoice.paid` [webhook](./webhooks.md).
 
-```typescript
-const invoice = await client.invoices.getByNumber("INV-0042");
-```
+## Calls that need a dashboard sign-in
 
-## Updating an Invoice
+These calls are in the SDK, but the server answers an API key with an error. They need a dashboard sign-in and are not open to API keys yet. Use the [dashboard](https://pay.malipopay.co.tz) for now.
 
-You can update a draft invoice before it is approved:
+| Call | What it does |
+| --- | --- |
+| `invoices.update` | Change an invoice |
+| `invoices.approveDraft` | Turn a draft into an invoice |
+| `invoices.nextInvoiceNo` | The next invoice number |
+| `invoices.dashboard` | Invoice totals |
 
-```typescript
-const updated = await client.invoices.update("65b2c3d4...", {
-  items: [
-    { description: "Website Development", quantity: 1, unitPrice: 2500000 },
-    { description: "Hosting - 12 months", quantity: 12, unitPrice: 50000 },
-    { description: "SSL Certificate", quantity: 1, unitPrice: 100000 },
-  ],
-  notes: "Updated scope. Payment due within 30 days.",
-});
-```
+## Next
 
-> **Note:** Only `DRAFT` invoices can be updated. Once an invoice is approved and sent, create a new one instead.
-
-## Invoice Dashboard
-
-Get a summary of your invoice metrics:
-
-```typescript
-const dashboard = await client.invoices.dashboard();
-// Returns counts, totals by status, etc.
-```
-
-## Complete Invoice Workflow
-
-Here is a full example from customer creation to payment recording:
-
-```typescript
-import { Malipopay } from "malipopay";
-
-const client = new Malipopay(process.env.MALIPOPAY_API_KEY!);
-
-// 1. Create or find the customer
-const customer = await client.customers.create({
-  firstname: "Baraka",
-  lastname: "Enterprises",
-  phoneNumber: "255222987654",
-  email: "accounts@baraka.co.tz",
-  type: "BUSINESS",
-});
-
-// 2. Create the invoice
-const invoice = await client.invoices.create({
-  customer: customer._id,
-  items: [
-    { description: "Office Supplies - Bulk Order", quantity: 50, unitPrice: 15000 },
-    { description: "Delivery", quantity: 1, unitPrice: 25000 },
-  ],
-  dueDate: "2024-02-28",
-  currency: "TZS",
-  taxRate: 18,
-});
-
-// 3. Approve the draft
-await client.invoices.approveDraft({ invoiceId: invoice._id });
-
-// 4. Collect payment via mobile money
-const payment = await client.payments.collect({
-  description: `Invoice ${invoice.reference}`,
-  amount: invoice.total,
-  phoneNumber: customer.phoneNumber,
-  reference: invoice.reference,
-});
-
-// 5. After webhook confirms payment, record it on the invoice
-// (This would happen in your webhook handler)
-await client.invoices.recordPayment({
-  invoiceId: invoice._id,
-  amount: invoice.total,
-  reference: payment.reference,
-  method: "MOBILE_MONEY",
-});
-```
-
-## Next Steps
-
-- [Customers](./customers.md) -- manage customer records
-- [Payments](./payments.md) -- collect and disburse payments
-- [Webhooks](./webhooks.md) -- get notified when invoice payments complete
+- [Payments](./payments.md): collect from a customer
+- [Webhooks](./webhooks.md): hear it when an invoice is paid

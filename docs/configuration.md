@@ -247,6 +247,6 @@ export default client;
 ## Next Steps
 
 - [Getting Started](./getting-started.md) -- install the SDK and make your first payment
-- [Payments](./payments.md) -- collect and disburse payments
+- [Payments](./payments.md) -- collect money and share payment links
 - [Webhooks](./webhooks.md) -- receive real-time payment notifications
 - [Error Handling](./error-handling.md) -- handle API errors

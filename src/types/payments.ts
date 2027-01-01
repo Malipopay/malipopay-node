@@ -1,4 +1,4 @@
-export type PaymentMode = "PAYOUT" | "CHARGE" | "REFUND";
+export type PaymentMode = "PAYOUT" | "CHARGE";
 export type Currency = "TZS" | "USD" | "NGN";
 /**
  * Paid: SUCCESSFUL or PAID. PARTIAL: part of the amount has arrived.
@@ -22,11 +22,8 @@ export type PaymentStatus =
   | "SUSPENDED";
 
 export interface PaymentMethodDetails {
-  type: "MOBILE_MONEY" | "BANK" | "CARD" | "USSD";
-  provider?: string;
-  accountNumber?: string;
-  phoneNumber?: string;
-  bankCode?: string;
+  /** The exact method, such as MPESA_TZ_PUSH, AIRTELMONEY_TZ_PUSH or CARD. */
+  type: string;
 }
 
 export interface PaymentCustomer {
@@ -47,6 +44,7 @@ export interface InitiatePaymentParams {
 
 export interface CollectionParams {
   reference?: string;
+  amountType?: "FULL" | "FIXED" | "FLEXIBLE";
   description: string;
   amount: number;
   phoneNumber: string;
@@ -63,6 +61,8 @@ export interface PayNowParams {
   amount: number;
   reference: string;
   env: "PROD" | "TEST";
+  /** Who pays. The server needs it. */
+  customer: { mno: string; phoneNumber: string };
 }
 
 export interface ApprovePaymentParams {
@@ -73,6 +73,10 @@ export interface ApprovePaymentParams {
 export interface CreatePaymentLinkParams {
   amount: number;
   phoneNumber: string;
+  description?: string;
+  /** Your own reference. It comes back as `customerReference`. */
+  reference?: string;
+  amountType?: "FULL" | "FIXED" | "FLEXIBLE";
 }
 
 export interface PaymentReportParams {

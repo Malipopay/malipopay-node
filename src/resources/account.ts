@@ -3,15 +3,17 @@ import type { HttpClient } from "../http";
 export class Account {
   constructor(private readonly http: HttpClient) {}
 
+  /** Needs a dashboard sign-in, not open to API keys yet. */
   async transactions(params?: Record<string, unknown>): Promise<unknown> {
     return this.http.get("/api/v1/account/allTransaction", params);
   }
 
-  /** Does not work yet: the server answers as if "search" were an id. Use `transactions.search`. */
+  /** Does not work yet: the server answers as if "search" were an id. Needs a dashboard sign-in, not open to API keys yet. */
   async searchTransactions(params: Record<string, unknown>): Promise<unknown> {
     return this.http.get("/api/v1/account/transaction/search", params);
   }
 
+  /** Needs a dashboard sign-in, not open to API keys yet. */
   async getTransaction(id: string): Promise<unknown> {
     return this.http.get(`/api/v1/account/transaction/${encodeURIComponent(id)}`);
   }

@@ -28,6 +28,7 @@ export class Invoices {
     return this.http.get(`/api/v1/invoice/invoice/${encodeURIComponent(invoiceNo)}`);
   }
 
+  /** Needs a dashboard sign-in, not open to API keys yet. */
   async update(id: string, params: Partial<CreateInvoiceParams>): Promise<InvoiceResponse> {
     return this.http.put(`/api/v1/invoice/${encodeURIComponent(id)}`, params);
   }
@@ -36,14 +37,17 @@ export class Invoices {
     return this.http.post("/api/v1/invoice/record-payment", params);
   }
 
+  /** Needs a dashboard sign-in, not open to API keys yet. */
   async approveDraft(params: ApproveDraftParams): Promise<unknown> {
     return this.http.post("/api/v1/invoice/approve-draft", params);
   }
 
+  /** Needs a dashboard sign-in, not open to API keys yet. */
   async nextInvoiceNo(): Promise<NextInvoiceNo> {
     return this.http.get("/api/v1/invoice/next-invoice-no");
   }
 
+  /** Needs a dashboard sign-in, not open to API keys yet. */
   async dashboard(): Promise<unknown> {
     return this.http.get("/api/v1/invoice/dashboard");
   }

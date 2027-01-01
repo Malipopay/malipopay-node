@@ -16,6 +16,7 @@ import type {
 export class Payments {
   constructor(private readonly http: HttpClient) {}
 
+  /** The server needs the exact payment method in `paymentMethodDetails.type`. To collect from a phone, use `collect`. */
   async initiate(params: InitiatePaymentParams): Promise<PaymentResponse> {
     return this.http.post("/api/v1/payment", params);
   }
@@ -24,6 +25,7 @@ export class Payments {
     return this.http.post("/api/v1/payment/collection", params);
   }
 
+  /** Needs a dashboard sign-in, not open to API keys yet. */
   async disburse(params: DisbursementParams): Promise<PaymentResponse> {
     return this.http.post("/api/v1/payment/disbursement", params);
   }
@@ -49,10 +51,12 @@ export class Payments {
     return this.http.get("/api/v1/payment/search", withSkip(withDates(params)));
   }
 
+  /** Needs a dashboard sign-in, not open to API keys yet. */
   async approve(params: ApprovePaymentParams): Promise<unknown> {
     return this.http.post("/api/v1/payment/approve", params);
   }
 
+  /** Needs a dashboard sign-in, not open to API keys yet. */
   async confirmApproval(params: ApprovePaymentParams): Promise<unknown> {
     return this.http.post("/api/v1/payment/approve/confirm", params);
   }
@@ -70,10 +74,12 @@ export class Payments {
     return this.http.put("/api/v1/payment", params);
   }
 
+  /** Needs a dashboard sign-in, not open to API keys yet. */
   async dashboard(): Promise<unknown> {
     return this.http.get("/api/v1/payment/dashboard");
   }
 
+  /** Needs a dashboard sign-in, not open to API keys yet. */
   async report(params: PaymentReportParams): Promise<unknown> {
     return this.http.post("/api/v1/payment/report", params);
   }

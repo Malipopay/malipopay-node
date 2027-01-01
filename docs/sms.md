@@ -137,10 +137,10 @@ async function scheduleInvoiceReminder(
   phones: string[],
   invoiceRef: string,
   amount: number,
-  dueDate: string
+  due: string
 ) {
   // Send reminder one day before due date
-  const reminderDate = new Date(dueDate);
+  const reminderDate = new Date(due);
   reminderDate.setDate(reminderDate.getDate() - 1);
   reminderDate.setHours(9, 0, 0, 0); // 9 AM
 
@@ -173,6 +173,6 @@ async function onPaymentConfirmed(event: WebhookEvent) {
 
 ## Next Steps
 
-- [Payments](./payments.md) -- collect and disburse payments
+- [Payments](./payments.md) -- collect money and share payment links
 - [Webhooks](./webhooks.md) -- trigger SMS from payment events
 - [Error Handling](./error-handling.md) -- handle SMS delivery errors

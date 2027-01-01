@@ -304,6 +304,6 @@ During development, use the **UAT environment** which mirrors production behavio
 
 ## Next Steps
 
-- [Payments](./payments.md) -- initiate collections and disbursements
+- [Payments](./payments.md) -- collect money, and share payment links
 - [Error Handling](./error-handling.md) -- handle API errors in your webhook handler
 - [Configuration](./configuration.md) -- configure the webhook secret in the SDK

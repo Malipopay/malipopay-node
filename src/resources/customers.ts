@@ -10,10 +10,12 @@ import type {
 export class Customers {
   constructor(private readonly http: HttpClient) {}
 
+  /** Needs a dashboard sign-in, not open to API keys yet. */
   async create(params: CreateCustomerParams): Promise<CustomerResponse> {
     return this.http.post("/api/v1/customer", params);
   }
 
+  /** Needs a dashboard sign-in, not open to API keys yet. */
   async list(params?: CustomerSearchParams): Promise<PaginatedResponse<CustomerResponse>> {
     return this.http.get("/api/v1/customer", withSkip(withDates(params)));
   }
@@ -30,6 +32,7 @@ export class Customers {
     return this.http.get(`/api/v1/customer/phoneNumber/${encodeURIComponent(phoneNumber)}`);
   }
 
+  /** Needs a dashboard sign-in, not open to API keys yet. */
   async search(params: CustomerSearchParams): Promise<PaginatedResponse<CustomerResponse>> {
     return this.http.get("/api/v1/customer/search", withSkip(withDates(params)));
   }

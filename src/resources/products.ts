@@ -1,11 +1,12 @@
 import { withSkip } from "../filters";
 import type { HttpClient } from "../http";
 import type { PaginatedResponse } from "../types/common";
-import type { CreateProductParams, ProductResponse } from "../types/products";
+import type { CreateProductParams, ProductResponse, UpdateProductParams } from "../types/products";
 
 export class Products {
   constructor(private readonly http: HttpClient) {}
 
+  /** Needs a dashboard sign-in, not open to API keys yet. */
   async create(params: CreateProductParams): Promise<ProductResponse> {
     return this.http.post("/api/v1/product", params);
   }
@@ -22,7 +23,8 @@ export class Products {
     return this.http.get(`/api/v1/product/product/${encodeURIComponent(productNo)}`);
   }
 
-  async update(params: CreateProductParams): Promise<null> {
+  /** Needs a dashboard sign-in, not open to API keys yet. */
+  async update(params: UpdateProductParams): Promise<null> {
     return this.http.put("/api/v1/product", params);
   }
 }

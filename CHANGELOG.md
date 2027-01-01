@@ -12,6 +12,7 @@
 
 ### Fixed
 
+- **The invoice, customer and product types have the names the server reads**, such as `unit_price` instead of `unitPrice`. The server refuses or ignores the old names. `RecordPaymentParams` takes `invoice_no` or `invoice_id`. `PaymentMethodDetails.type` is the exact method, such as `MPESA_TZ_PUSH`, and `payNow` needs the `customer` who pays.
 - **Webhooks: the event's name is in `event`, and every field is at the top level.** The types and the guide described a message that Malipopay never sent, with the name in `type`, the details in `data`, and names such as `payment.completed`. Code written from that guide never saw a payment. Use `event.event`, `event.reference`, `event.amount` and `event.status`. The names are `payment.confirmed`, `payment.failed`, `payment.refunded`, `payout.approved`, `payout.confirmed`, `payout.failed` and a few more in the [guide](docs/webhooks.md#event-types). An event this version does not know is handed to you too. The signature check has not changed.
 - `webhookMiddleware` works after `express.raw()`. Our own README showed them together, and the request then never got an answer.
 - **The SMS calls work.** They went to an address the server does not have, so every one of them failed.
@@ -33,10 +34,13 @@
 
 ### Not working yet
 
-- `account.searchTransactions` and `account.searchReconciliation`. Use `transactions.search` and `account.getReconciliation`.
+- `account.searchTransactions` and `account.searchReconciliation`. For one payment, use `account.getReconciliation`.
 
 ### Guides
 
+- **Invoices: the guides and examples now use the names the server reads.** They said `unitPrice`, `dueDate`, `taxRate`, a customer id and `invoiceId`. The server does not read those, so it refuses an invoice made from the old guide. Use `unit_price`, `tax_code`, `due_date` and a `customer` with a phone number, and `invoice_no` to record a payment. Look for the old names in your code.
+- **Calls that an API key cannot make yet are marked.** Sending money out, approvals, lists of customers and transactions, and a few more need a dashboard sign-in. The server answers a key with an error. They are listed in the [README](README.md#calls-that-need-a-dashboard-sign-in) and in each call's own comment.
+- Fields that the server does not read are gone from the payment examples, such as `provider`, `currency` and `callbackUrl`. The network comes from the phone number, and the webhook address from your dashboard.
 - **Check the status and the amount before you hand over anything.** `payment.confirmed` also comes when only part of the amount has arrived. Every example now does both checks, and compares with the price in your own records. Look for this in your code.
 - The webhook guide says which header carries which signature while you change the webhook secret.
 - The advice to use more retries for payments, and the examples that collected in a loop, are gone. They are replaced by how to look a payment up first.
